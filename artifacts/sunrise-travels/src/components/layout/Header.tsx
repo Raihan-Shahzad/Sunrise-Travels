@@ -57,13 +57,24 @@ export default function Header() {
       {/* Main Nav */}
       <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-2.5 lg:p-4">
         <Link href="/" aria-label="Sunrise Travels home" className="group flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-          <img src="/logo-header.png" alt="" className="h-9 w-auto object-contain sm:h-11 lg:h-12 xl:h-14" />
-          <span className="flex flex-col leading-none">
-            <span className="font-heading text-[1.2rem] font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-[#1a2f6b] via-[#1f4fa8] to-[#1a2f6b] sm:text-[1.5rem] lg:text-[1.55rem] xl:text-[1.8rem]">
+          {/* Logo emblem, cropped from /logo.png's transparent padding */}
+          <span className="relative block h-9 w-[70px] shrink-0 overflow-hidden transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-[86px] xl:h-12 xl:w-[94px]">
+            <img
+              src="/logo.png"
+              alt=""
+              className="absolute max-w-none"
+              style={{ width: "133.45%", height: "175.04%", left: "-15.9%", top: "-36.24%" }}
+            />
+          </span>
+          <span className="flex flex-col items-start leading-none">
+            <span
+              className="font-heading text-[1.4rem] font-bold tracking-[-0.01em] text-transparent bg-clip-text bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 sm:text-[1.7rem] xl:text-[1.9rem]"
+              style={{ paddingRight: "0.05em", fontVariationSettings: '"opsz" 144' }}
+            >
               Sunrise
             </span>
-            <span className="mt-1 flex items-center gap-1.5 text-[0.56rem] font-semibold uppercase tracking-[0.42em] text-amber-600 sm:text-[0.68rem] xl:text-[0.74rem]">
-              <span className="h-px w-3 bg-amber-500/70 sm:w-4" aria-hidden="true" />
+            <span className="mt-0.5 flex items-center gap-1.5 text-[0.6rem] font-bold uppercase tracking-[0.36em] text-[#0D2B1D] sm:text-[0.7rem] sm:tracking-[0.42em] xl:text-[0.76rem]">
+              <span className="h-[2px] w-2.5 rounded-full bg-amber-500 sm:w-3.5" aria-hidden="true" />
               Travels
             </span>
           </span>
