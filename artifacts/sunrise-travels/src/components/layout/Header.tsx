@@ -10,7 +10,6 @@ export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const hajjYear = getNextHajj().gregorianYear;
   const [location] = useLocation();
-
   const navLinks = [
     { href: "/", label: "Home" },
     { href: "/flights", label: "Flights" },
@@ -18,9 +17,7 @@ export default function Header() {
     { href: "/hajj", label: `Hajj ${hajjYear}` },
     { href: "/contact", label: "Contact Us" },
   ];
-
-  const isActive = (href: string) =>
-    href === "/" ? location === "/" : location.startsWith(href);
+  const isActive = (href: string) => (href === "/" ? location === "/" : location.startsWith(href));
 
   useEffect(() => {
     const handleScroll = () => {
@@ -58,14 +55,13 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Main Nav - Original Spacing */}
-      <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-2.5 lg:p-4">
-        {/* Extra Large Logo */}
+      {/* Main Nav */}
+      <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-3 lg:py-4">
         <Link href="/" aria-label="Go to home page" className="flex shrink-0 items-center">
           <img
             src="/logo.png"
             alt="Sunrise Travels"
-            className="h-24 w-auto object-contain sm:h-28 lg:h-36"
+            className="h-16 w-auto object-contain sm:h-[4.5rem] lg:h-24"
           />
         </Link>
 
@@ -113,7 +109,7 @@ export default function Header() {
           </Button>
         </div>
 
-        {/* Mobile Actions */}
+        {/* Mobile actions */}
         <div className="flex items-center gap-2 lg:hidden">
           <a
             href={`tel:${PHONE_INTL}`}
@@ -136,7 +132,7 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Mobile Tab Links */}
+      {/* Mobile tab links */}
       <nav className="border-t border-emerald-900/15 bg-emerald-100/90 lg:hidden">
         <div className="container mx-auto flex gap-1 px-2 py-2 sm:justify-center sm:gap-1.5 sm:px-3">
           {navLinks.map((link) => {
