@@ -4,6 +4,7 @@ import { Phone, MessageCircle, MapPin, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PHONE, PHONE_INTL, WHATSAPP_NUMBER, EMAIL } from "@/lib/site-config";
 import { getNextHajj } from "@/lib/hijri";
+import Wordmark from "./Wordmark";
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -66,18 +67,7 @@ export default function Header() {
               style={{ width: "133.45%", height: "175.04%", left: "-15.9%", top: "-36.24%" }}
             />
           </span>
-          <span className="flex flex-col items-start leading-none">
-            <span
-              className="font-heading text-[1.4rem] font-bold tracking-[-0.01em] text-transparent bg-clip-text bg-gradient-to-b from-amber-400 via-amber-500 to-orange-600 sm:text-[1.7rem] xl:text-[1.9rem]"
-              style={{ paddingRight: "0.05em", fontVariationSettings: '"opsz" 144' }}
-            >
-              Sunrise
-            </span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-[0.6rem] font-bold uppercase tracking-[0.36em] text-[#0D2B1D] sm:text-[0.7rem] sm:tracking-[0.42em] xl:text-[0.76rem]">
-              <span className="h-[2px] w-2.5 rounded-full bg-amber-500 sm:w-3.5" aria-hidden="true" />
-              Travels
-            </span>
-          </span>
+          <Wordmark tone="light" size="header" />
         </Link>
 
         {/* Desktop Navigation */}
