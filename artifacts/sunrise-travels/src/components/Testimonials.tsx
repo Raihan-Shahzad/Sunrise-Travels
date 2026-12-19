@@ -8,7 +8,6 @@ const testimonials = [
   { name: "Ifzana Begum", rating: 5, text: "The staff were super-responsive, polite and extremely knowledgeable.", date: "Google review" },
   { name: "Muhammad Hafeez", rating: 5, text: "I've been buying tickets from Sunrise Travels for 9 years now, and the team has always been very helpful.", date: "Google review" },
   { name: "MUHAAMAD ALTAF", rating: 5, text: "Excellent service, very pleased with prices and staff is very cooperative. Highly recommended.", date: "Google review" },
-  { name: "Tabz Khan", rating: 5, text: "Cheap flights, help with NADRA ID cards and visas, and staff who are great help.", date: "Google review" },
   { name: "Saqib Malik", rating: 5, text: "Excellent customer service. Helped me in finding the best flight deals.", date: "Google review" },
 ];
 
