@@ -58,7 +58,7 @@ export default function Header() {
       {/* Main Nav */}
       <div className="container mx-auto flex items-center justify-between p-4">
         <Link href="/" aria-label="Go to home page" className="flex shrink-0 items-center">
-          <img src="/logo.jpg" alt="Sunrise Travels" className="h-16 w-auto object-contain md:h-20" />
+          <img src="/logo.png" alt="Sunrise Travels" className="h-16 w-auto object-contain md:h-20" />
         </Link>
 
         {/* Desktop Navigation */}
