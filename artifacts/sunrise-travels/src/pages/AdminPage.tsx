@@ -1,7 +1,9 @@
 import { ChangeEvent, FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
+import { DayPicker } from "react-day-picker";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
-  Archive, ArrowLeft, CalendarDays, Check, CircleAlert, Clock, Eye, EyeOff, FileEdit, ImagePlus, LogOut,
+  Archive, ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Moon, PlaneLanding, PlaneTakeoff, Check, CircleAlert, Clock, Eye, EyeOff, FileEdit, ImagePlus, LogOut,
   Package, Pencil, Plus, RefreshCw, Search, ShieldCheck, Star, Trash2, Upload, X,
 } from "lucide-react";
 
@@ -81,6 +83,25 @@ async function uploadImage(file: File, token: string): Promise<string> {
   return `${SUPABASE_URL}/storage/v1/object/public/${IMAGE_BUCKET}/${path}`;
 }
 
+const PUBLIC_PREFIX = `/storage/v1/object/public/${IMAGE_BUCKET}/`;
+function storagePath(url: string) {
+  const i = url.indexOf(PUBLIC_PREFIX);
+  return i === -1 ? null : decodeURIComponent(url.slice(i + PUBLIC_PREFIX.length).split("?")[0]);
+}
+// Removes images from the umrah-images bucket. Only files in this bucket are touched; failures are ignored
+// so a storage hiccup never blocks saving or deleting a package.
+async function deleteImages(urls: string[], token: string) {
+  const paths = urls.map(storagePath).filter((p): p is string => !!p);
+  if (!paths.length) return;
+  try {
+    await fetch(`${SUPABASE_URL}/storage/v1/object/${IMAGE_BUCKET}`, {
+      method: "DELETE",
+      headers: { apikey: SUPABASE_KEY!, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ prefixes: paths }),
+    });
+  } catch { /* ignore */ }
+}
+
 function slugify(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
@@ -124,6 +145,9 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  // Images the package had when the editor opened, and images uploaded during this edit session.
+  const [savedImages, setSavedImages] = useState<string[]>([]);
+  const [sessionUploads, setSessionUploads] = useState<string[]>([]);
 
   const signOut = useCallback(() => {
     localStorage.removeItem(SESSION_KEY);
@@ -193,10 +217,14 @@ export default function AdminPage() {
     } finally { setBusy(false); }
   }
 
-  function startNew() { setEditing(null); setForm(blank); setEditor(true); setError(""); setNotice(""); }
+  function startNew() { setEditing(null); setForm(blank); setSavedImages([]); setSessionUploads([]); setEditor(true); setError(""); setNotice(""); }
   function startEdit(pkg: UmrahPackage) {
     const f = formFrom(pkg);
-    setEditing(pkg.id); setForm(f); setEditor(true); setError(""); setNotice("");
+    setEditing(pkg.id); setForm(f); setSavedImages(f.image_urls); setSessionUploads([]); setEditor(true); setError(""); setNotice("");
+  }
+  function cancelEdit() {
+    void deleteImages(sessionUploads, token);
+    setSessionUploads([]); setEditor(false);
   }
   function change<K extends keyof PackageForm>(key: K, value: PackageForm[K]) {
     setForm(current => ({ ...current, [key]: value }));
@@ -212,6 +240,7 @@ export default function AdminPage() {
     setUploading(true);
     try {
       const url = await uploadImage(file, token);
+      setSessionUploads(u => [...u, url]);
       setForm(f => ({ ...f, image_urls: [url, ...f.image_urls.slice(1)] }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Image upload failed.");
@@ -250,6 +279,10 @@ export default function AdminPage() {
         await request("umrah_packages", token, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
         setNotice("Package created.");
       }
+      // Clean up images that are no longer used by this package.
+      const kept = new Set(form.image_urls);
+      void deleteImages([...savedImages, ...sessionUploads].filter(u => !kept.has(u)), token);
+      setSavedImages([]); setSessionUploads([]);
       setEditor(false); await loadPackages(token);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save package."); }
     finally { setBusy(false); }
@@ -267,7 +300,8 @@ export default function AdminPage() {
     setBusy(true); setError(""); setNotice("");
     try {
       await request(`umrah_packages?id=eq.${pkg.id}`, token, { method: "DELETE" });
-      setNotice("Package deleted."); await loadPackages(token);
+      await deleteImages(pkg.image_urls ?? [], token);
+      setNotice("Package and its image deleted."); await loadPackages(token);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not delete package."); }
     finally { setBusy(false); }
   }
@@ -316,14 +350,21 @@ export default function AdminPage() {
           {editor ? (
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
               <form onSubmit={save} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-                <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4"><div><h2 className="font-heading text-xl font-semibold">Package details</h2><p className="mt-1 text-xs text-slate-500">Only the package name is required.</p></div><button type="button" aria-label="Close" onClick={() => setEditor(false)}><X className="h-5 w-5 text-slate-400" /></button></div>
+                <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4"><div><h2 className="font-heading text-xl font-semibold">Package details</h2><p className="mt-1 text-xs text-slate-500">Only the package name is required.</p></div><button type="button" aria-label="Close" onClick={cancelEdit}><X className="h-5 w-5 text-slate-400" /></button></div>
 
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div className="sm:col-span-2"><label className={label}>Package name *</label><input required className={input} placeholder="e.g. 14 Night Ramadan Umrah" value={form.title} onChange={e => change("title", e.target.value)} /></div>
                   <div><label className={label}>Price from (£)</label><input min="0" type="number" step="1" className={input} value={form.price_from || ""} onChange={e => change("price_from", Number(e.target.value))} placeholder="1150" /></div>
                   <div><label className={label}>Duration (days)</label><input min="1" type="number" className={input} value={form.duration_days ?? ""} onChange={e => change("duration_days", e.target.value ? Number(e.target.value) : null)} /></div>
-                  <div><label className={label}>Departure date</label><input type="date" className={input} value={form.departure_date || ""} onChange={e => change("departure_date", e.target.value)} /></div>
-                  <div><label className={label}>Return date</label><input type="date" min={form.departure_date || undefined} className={input} value={form.return_date || ""} onChange={e => change("return_date", e.target.value)} /></div>
+                  <div className="sm:col-span-2">
+                    <label className={label}>Travel dates</label>
+                    <TravelDates
+                      departure={form.departure_date || ""}
+                      returnDate={form.return_date || ""}
+                      onDeparture={v => setForm(f => ({ ...f, departure_date: v, return_date: f.return_date && v && f.return_date < v ? "" : f.return_date }))}
+                      onReturn={v => change("return_date", v)}
+                    />
+                  </div>
 
                   <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
                     <label className={label}>🕋 Makkah hotel</label>
@@ -390,7 +431,7 @@ export default function AdminPage() {
 
                 </div>
 
-                <div className="mt-8 flex flex-col-reverse justify-end gap-3 border-t border-slate-100 pt-5 sm:flex-row"><button type="button" onClick={() => setEditor(false)} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold">Cancel</button><button disabled={busy || uploading} className="rounded-xl bg-emerald-950 px-6 py-3 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Saving…" : editing ? "Save changes" : "Create package"}</button></div>
+                <div className="mt-8 flex flex-col-reverse justify-end gap-3 border-t border-slate-100 pt-5 sm:flex-row"><button type="button" onClick={cancelEdit} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold">Cancel</button><button disabled={busy || uploading} className="rounded-xl bg-emerald-950 px-6 py-3 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Saving…" : editing ? "Save changes" : "Create package"}</button></div>
               </form>
 
               <aside className="lg:sticky lg:top-6">
@@ -418,6 +459,108 @@ export default function AdminPage() {
           )}
           <p className="mt-8 text-center text-xs text-slate-400">Sunrise Travels · Admin workspace</p>
         </main>
+      </div>
+    </div>
+  );
+}
+
+function toIso(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function fromIso(v: string) {
+  if (!v) return undefined;
+  const d = new Date(`${v}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
+const calendarClasses = {
+  root: "relative",
+  months: "relative",
+  month: "space-y-3",
+  month_caption: "flex h-9 items-center justify-center",
+  caption_label: "font-heading text-base font-semibold text-emerald-950",
+  nav: "absolute inset-x-0 top-0 flex h-9 items-center justify-between",
+  button_previous: "grid h-9 w-9 place-items-center rounded-full text-emerald-900 hover:bg-emerald-50 disabled:opacity-30",
+  button_next: "grid h-9 w-9 place-items-center rounded-full text-emerald-900 hover:bg-emerald-50 disabled:opacity-30",
+  month_grid: "w-full border-collapse",
+  weekdays: "flex",
+  weekday: "w-10 pb-1 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400",
+  week: "mt-1 flex",
+  day: "h-10 w-10 p-0 text-center text-sm",
+  day_button: "h-10 w-10 rounded-full font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900 disabled:pointer-events-none",
+  selected: "[&>button]:bg-emerald-900 [&>button]:text-white [&>button]:shadow-md [&>button]:hover:bg-emerald-800 [&>button]:hover:text-white",
+  today: "[&>button]:font-bold [&>button]:text-amber-600 [&>button]:ring-1 [&>button]:ring-amber-300",
+  outside: "[&>button]:text-slate-300",
+  disabled: "[&>button]:text-slate-300 [&>button]:line-through",
+  hidden: "invisible",
+};
+
+function DateTile({ kind, value, onChange, minDate }: { kind: "departure" | "return"; value: string; onChange: (v: string) => void; minDate?: Date }) {
+  const [open, setOpen] = useState(false);
+  const selected = fromIso(value);
+  const Icon = kind === "departure" ? PlaneTakeoff : PlaneLanding;
+  const title = kind === "departure" ? "Departure" : "Return";
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" className={`group flex w-full items-center gap-3 rounded-xl border bg-white p-3 text-left transition-all hover:border-emerald-700 hover:shadow-sm ${open ? "border-emerald-700 ring-2 ring-emerald-800/10" : "border-slate-200"}`}>
+          <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${selected ? "bg-emerald-900 text-amber-300" : "bg-emerald-50 text-emerald-800"}`}><Icon className="h-5 w-5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">{title}</span>
+            {selected ? (
+              <>
+                <span className="block truncate font-heading text-base font-semibold text-slate-900">{selected.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>
+                <span className="block text-xs text-slate-500">{selected.toLocaleDateString("en-GB", { weekday: "long" })}</span>
+              </>
+            ) : (
+              <span className="block text-sm font-medium text-slate-400">Select a date</span>
+            )}
+          </span>
+          <CalendarDays className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-emerald-700" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-auto rounded-2xl border-slate-200 bg-white p-0 shadow-xl">
+        <div className="flex items-center gap-2 rounded-t-2xl bg-[#102c23] px-4 py-3 text-white">
+          <Icon className="h-4 w-4 text-amber-300" />
+          <span className="text-sm font-semibold">Choose {title.toLowerCase()} date</span>
+        </div>
+        <div className="p-3">
+          <DayPicker
+            mode="single"
+            weekStartsOn={1}
+            selected={selected}
+            defaultMonth={selected ?? minDate}
+            disabled={minDate ? { before: minDate } : undefined}
+            onSelect={d => { onChange(d ? toIso(d) : ""); if (d) setOpen(false); }}
+            classNames={calendarClasses}
+            components={{ Chevron: ({ orientation }) => orientation === "left" ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" /> }}
+          />
+        </div>
+        {value && (
+          <div className="flex justify-end border-t border-slate-100 px-3 py-2">
+            <button type="button" onClick={() => { onChange(""); setOpen(false); }} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 hover:text-red-600">Clear date</button>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function TravelDates({ departure, returnDate, onDeparture, onReturn }: { departure: string; returnDate: string; onDeparture: (v: string) => void; onReturn: (v: string) => void }) {
+  const dep = fromIso(departure); const ret = fromIso(returnDate);
+  const nights = dep && ret ? Math.round((ret.getTime() - dep.getTime()) / 86400000) : null;
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-emerald-50/60 to-amber-50/40 p-3">
+      <div className="grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
+        <DateTile kind="departure" value={departure} onChange={onDeparture} />
+        <div className="flex items-center justify-center">
+          {nights !== null && nights > 0 ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm"><Moon className="h-3.5 w-3.5 text-amber-300" />{nights} night{nights === 1 ? "" : "s"}</span>
+          ) : (
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-slate-400 shadow-sm"><ArrowRight className="h-4 w-4 rotate-90 sm:rotate-0" /></span>
+          )}
+        </div>
+        <DateTile kind="return" value={returnDate} onChange={onReturn} minDate={dep} />
       </div>
     </div>
   );
