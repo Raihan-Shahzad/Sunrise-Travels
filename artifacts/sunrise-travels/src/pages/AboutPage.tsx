@@ -1,6 +1,5 @@
 import { Users, HeartHandshake } from "lucide-react";
 import PageHero from "@/components/PageHero";
-import SectionHeading from "@/components/SectionHeading";
 
 export default function AboutPage() {
   return (
@@ -55,30 +54,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Stats */}
-      <section className="bg-slate-50 py-16 border-y border-slate-200">
-        <div className="container mx-auto px-4 max-w-5xl text-center">
-          <SectionHeading eyebrow="Our Impact" title="Our impact over the years" className="mb-12" />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <div className="space-y-2">
-              <div className="text-4xl font-bold text-primary">15+</div>
-              <div className="text-slate-600 font-medium">Years in Business</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-4xl font-bold text-primary">25k+</div>
-              <div className="text-slate-600 font-medium">Flights Booked</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-4xl font-bold text-primary">8k+</div>
-              <div className="text-slate-600 font-medium">Pilgrims Assisted</div>
-            </div>
-            <div className="space-y-2">
-              <div className="text-4xl font-bold text-primary">10k+</div>
-              <div className="text-slate-600 font-medium">Happy Customers</div>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
