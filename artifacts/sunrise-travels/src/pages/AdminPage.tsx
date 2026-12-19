@@ -114,7 +114,6 @@ export default function AdminPage() {
   const [password, setPassword] = useState("");
   const [packages, setPackages] = useState<UmrahPackage[]>([]);
   const [form, setForm] = useState<PackageForm>(blank);
-  const [inclusionsText, setInclusionsText] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [editor, setEditor] = useState(false);
   const [search, setSearch] = useState("");
@@ -194,10 +193,10 @@ export default function AdminPage() {
     } finally { setBusy(false); }
   }
 
-  function startNew() { setEditing(null); setForm(blank); setInclusionsText(""); setEditor(true); setError(""); setNotice(""); }
+  function startNew() { setEditing(null); setForm(blank); setEditor(true); setError(""); setNotice(""); }
   function startEdit(pkg: UmrahPackage) {
     const f = formFrom(pkg);
-    setEditing(pkg.id); setForm(f); setInclusionsText(f.inclusions.join("\n")); setEditor(true); setError(""); setNotice("");
+    setEditing(pkg.id); setForm(f); setEditor(true); setError(""); setNotice("");
   }
   function change<K extends keyof PackageForm>(key: K, value: PackageForm[K]) {
     setForm(current => ({ ...current, [key]: value }));
@@ -227,11 +226,13 @@ export default function AdminPage() {
     }
     setBusy(true);
     const taken = new Set(packages.filter(p => p.id !== editing).map(p => p.slug));
+    // Description and inclusions are no longer edited here, so leave any saved values untouched.
+    const { description: _description, inclusions: _inclusions, ...editable } = form;
     const payload = {
-      ...form,
+      ...editable,
       title: form.title.trim(),
       slug: uniqueSlug(form.title, taken),
-      subtitle: form.subtitle?.trim() || null, description: form.description?.trim() || null,
+      subtitle: form.subtitle?.trim() || null,
       departure_date: form.departure_date || null, return_date: form.return_date || null,
       airline: form.airline || null, makkah_hotel: form.makkah_hotel?.trim() || null,
       madinah_hotel: form.madinah_hotel?.trim() || null, room_type: form.room_type || null,
@@ -239,7 +240,6 @@ export default function AdminPage() {
       duration_days: form.duration_days ? Number(form.duration_days) : null,
       makkah_hotel_stars: form.makkah_hotel_stars || null,
       madinah_hotel_stars: form.madinah_hotel_stars || null,
-      inclusions: inclusionsText.split("\n").map(s => s.trim()).filter(Boolean),
       updated_at: new Date().toISOString(),
     };
     try {
@@ -388,8 +388,6 @@ export default function AdminPage() {
                     </button>
                   </div>
 
-                  <div className="sm:col-span-2"><label className={label}>Description (optional)</label><textarea rows={3} className={input} value={form.description || ""} onChange={e => change("description", e.target.value)} /></div>
-                  <div className="sm:col-span-2"><label className={label}>Inclusions (optional, one per line)</label><textarea rows={4} className={input} placeholder={"Return flights\nUmrah visa\nHotel transfers"} value={inclusionsText} onChange={e => setInclusionsText(e.target.value)} /></div>
                 </div>
 
                 <div className="mt-8 flex flex-col-reverse justify-end gap-3 border-t border-slate-100 pt-5 sm:flex-row"><button type="button" onClick={() => setEditor(false)} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold">Cancel</button><button disabled={busy || uploading} className="rounded-xl bg-emerald-950 px-6 py-3 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Saving…" : editing ? "Save changes" : "Create package"}</button></div>
@@ -397,7 +395,7 @@ export default function AdminPage() {
 
               <aside className="lg:sticky lg:top-6">
                 <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[.2em] text-slate-500"><Eye className="h-4 w-4" /> Live website preview</p>
-                <PreviewCard form={form} inclusions={inclusionsText.split("\n").map(s => s.trim()).filter(Boolean)} />
+                <PreviewCard form={form} />
                 <p className="mt-3 text-center text-xs text-slate-400">{form.status === "published" ? "This package will be visible on the Umrah page." : `This package is ${form.status} and hidden from visitors.`}</p>
               </aside>
             </div>
@@ -443,7 +441,7 @@ function Stars({ count }: { count: number | null }) {
   return <span className="inline-flex gap-0.5 text-amber-400">{Array.from({ length: count }, (_, i) => <Star key={i} className="h-3 w-3 fill-current" />)}</span>;
 }
 
-function PreviewCard({ form, inclusions }: { form: PackageForm; inclusions: string[] }) {
+function PreviewCard({ form }: { form: PackageForm }) {
   const image = form.image_urls[0];
   const dates = [formatDate(form.departure_date), formatDate(form.return_date)].filter(Boolean).join(" – ");
   return (
@@ -467,8 +465,6 @@ function PreviewCard({ form, inclusions }: { form: PackageForm; inclusions: stri
           <div className="flex flex-wrap items-center gap-2 text-slate-700"><span>🕋</span><strong>Makkah:</strong><span>{form.makkah_hotel?.trim() || "Hotel TBC"}</span><Stars count={form.makkah_hotel_stars} /></div>
           <div className="flex flex-wrap items-center gap-2 text-slate-700"><span>🕌</span><strong>Madinah:</strong><span>{form.madinah_hotel?.trim() || "Hotel TBC"}</span><Stars count={form.madinah_hotel_stars} /></div>
         </div>
-        {form.description?.trim() && <p className="line-clamp-3 text-sm text-slate-600">{form.description}</p>}
-        {inclusions.length > 0 && <div className="grid grid-cols-1 gap-1.5">{inclusions.slice(0, 6).map((f, i) => <div key={i} className="flex items-center gap-2 text-sm text-slate-600"><Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />{f}</div>)}</div>}
       </div>
     </div>
   );

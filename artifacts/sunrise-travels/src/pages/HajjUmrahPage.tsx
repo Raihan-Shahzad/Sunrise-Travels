@@ -14,7 +14,6 @@ type UmrahPackage = {
   id: string;
   title: string;
   subtitle: string | null;
-  description: string | null;
   price_from: number;
   duration_days: number | null;
   departure_date: string | null;
@@ -23,12 +22,11 @@ type UmrahPackage = {
   madinah_hotel: string | null;
   makkah_hotel_stars: number | null;
   madinah_hotel_stars: number | null;
-  inclusions: string[] | null;
   image_urls: string[] | null;
   featured: boolean;
 };
 
-const PACKAGE_COLUMNS = "id,title,subtitle,description,price_from,duration_days,departure_date,return_date,makkah_hotel,madinah_hotel,makkah_hotel_stars,madinah_hotel_stars,inclusions,image_urls,featured";
+const PACKAGE_COLUMNS = "id,title,subtitle,price_from,duration_days,departure_date,return_date,makkah_hotel,madinah_hotel,makkah_hotel_stars,madinah_hotel_stars,image_urls,featured";
 
 function formatDate(value: string | null) {
   if (!value) return "";
@@ -48,12 +46,11 @@ function HotelStars({ count }: { count: number | null }) {
 function usePublishedPackages() {
   const [packages, setPackages] = useState<UmrahPackage[]>([]);
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      if (!SUPABASE_URL || !SUPABASE_KEY) { setFailed(true); setLoading(false); return; }
+      if (!SUPABASE_URL || !SUPABASE_KEY) { setLoading(false); return; }
       try {
         const res = await fetch(
           `${SUPABASE_URL}/rest/v1/umrah_packages?select=${PACKAGE_COLUMNS}&status=eq.published&order=featured.desc,created_at.desc`,
@@ -63,7 +60,7 @@ function usePublishedPackages() {
         const rows = (await res.json()) as UmrahPackage[];
         if (!cancelled) setPackages(rows);
       } catch {
-        if (!cancelled) setFailed(true);
+        if (!cancelled) setPackages([]);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -72,7 +69,7 @@ function usePublishedPackages() {
     return () => { cancelled = true; };
   }, []);
 
-  return { packages, loading, failed };
+  return { packages, loading };
 }
 
 const included = [
@@ -99,7 +96,7 @@ const sites: { name: string; location: string; image: string; position?: string 
 const current = getCurrentHijri();
 
 export default function UmrahPage() {
-  const { packages, loading, failed } = usePublishedPackages();
+  const { packages, loading } = usePublishedPackages();
 
   return (
     <div className="bg-slate-50 min-h-screen">
@@ -213,7 +210,7 @@ export default function UmrahPage() {
                     <Star className="w-6 h-6" />
                   </div>
                   <h3 className="font-heading text-xl font-bold text-slate-900">
-                    {failed ? "Packages are unavailable right now" : "New packages coming soon"}
+                    Packages Coming Soon
                   </h3>
                   <p className="text-slate-500 text-sm mt-2 max-w-md mx-auto">
                     Call or message us for current Umrah dates and prices — we'll put together a free, no-obligation quote.
@@ -232,7 +229,6 @@ export default function UmrahPage() {
                 {packages.map((pkg, i) => {
                   const image = pkg.image_urls?.[0];
                   const dates = [formatDate(pkg.departure_date), formatDate(pkg.return_date)].filter(Boolean).join(" – ");
-                  const inclusions = pkg.inclusions ?? [];
                   return (
                   <motion.div
                     key={pkg.id}
@@ -291,21 +287,6 @@ export default function UmrahPage() {
                                 <HotelStars count={pkg.madinah_hotel_stars} />
                               </div>
                             )}
-                          </div>
-                        )}
-
-                        {pkg.description && (
-                          <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{pkg.description}</p>
-                        )}
-
-                        {inclusions.length > 0 && (
-                          <div className="grid sm:grid-cols-2 gap-y-1.5 gap-x-4">
-                            {inclusions.map((f, idx) => (
-                              <div key={idx} className="flex items-center gap-2 text-sm text-slate-600">
-                                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                <span>{f}</span>
-                              </div>
-                            ))}
                           </div>
                         )}
                       </div>
