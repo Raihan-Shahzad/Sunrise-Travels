@@ -9,16 +9,28 @@ const faqs = [
     answer: "No, while we specialize in travel to Pakistan and Saudi Arabia, we offer highly competitive worldwide flights to any destination. We work with all major airlines including Emirates, Qatar Airways, British Airways, and more."
   },
   {
+    question: "What baggage allowance is included on my flight?",
+    answer: "Baggage allowances are set by the airline and the fare class you book. We confirm the exact checked and cabin allowance for every ticket before booking, and we can usually add extra baggage at the time of booking for a lower price than at the airport."
+  },
+  {
+    question: "Can I change or cancel my flight after booking?",
+    answer: "Yes. Most tickets can be changed or cancelled subject to the airline's fare rules. Our team handles the amendment or refund request for you and confirms any airline fee before proceeding, so there are no surprises."
+  },
+  {
     question: "What is included in your Umrah packages?",
-    answer: "Our comprehensive Umrah packages typically include return flights, Umrah visa processing, accommodation in Makkah and Madinah, transportation between airports and hotels, and guided Ziyarah tours. We offer Economy, Standard, and Premium tiers to suit your budget."
+    answer: "Our comprehensive Umrah packages typically include return flights, accommodation in Makkah and Madinah, transportation between airports and hotels, and guided Ziyarah tours. We offer Economy, Standard, and Premium tiers to suit your budget."
   },
   {
-    question: "How long does a NADRA NICOP application take?",
-    answer: "Processing times vary depending on the service tier chosen. Fast-track applications can take 7-10 working days, while standard processing usually takes 3-4 weeks. We ensure your application is submitted correctly to avoid unnecessary delays."
+    question: "How do group movements work during Umrah?",
+    answer: "Your group travels together with a dedicated guide who manages transfers between Jeddah, Makkah, and Madinah, coordinates hotel check-ins, and leads the Ziyarah tours. Daily timings are shared with the group in advance so you can plan your worship with ease."
   },
   {
-    question: "Can you help me if I've lost my passport?",
-    answer: "Yes, we provide full assistance for lost, damaged, or expired passports. We guide you through the required documentation, help fill out the forms, and assist with booking your appointment at the consulate."
+    question: "When should I book my Hajj package?",
+    answer: "Hajj places are limited and allocated well before the season, so we recommend booking as early as possible — ideally several months ahead. Early booking gives you the widest choice of hotels near the Haram and preferred flight dates."
+  },
+  {
+    question: "How is the Hajj itinerary structured?",
+    answer: "Our Hajj packages follow the full ritual schedule, with accommodation in Makkah and Madinah, guided transfers between the holy sites, and an experienced group leader throughout. We share a detailed day-by-day itinerary before departure so you know exactly where you will be at each stage."
   },
 ];
 
