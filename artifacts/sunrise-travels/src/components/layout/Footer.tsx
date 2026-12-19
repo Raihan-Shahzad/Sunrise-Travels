@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Phone, Mail, MapPin, Facebook, Instagram, Twitter, Clock, Star } from "lucide-react";
 import { PHONE, PHONE_INTL, EMAIL, WHATSAPP_NUMBER, GOOGLE_REVIEWS_URL } from "@/lib/site-config";
 import { getNextHajj } from "@/lib/hijri";
+import Wordmark from "./Wordmark";
 
 export default function Footer() {
   const hajjYear = getNextHajj().gregorianYear;
@@ -21,14 +22,8 @@ export default function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:gap-x-10 lg:grid-cols-[1.1fr_1.1fr_0.95fr_1.2fr] lg:gap-x-12">
           {/* Brand */}
           <div className="col-span-2 space-y-5 md:col-span-1">
-            <Link href="/" aria-label="Sunrise Travels home" className="inline-flex flex-col items-start leading-none">
-              <span className="font-heading text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-300 to-orange-400" style={{ fontVariationSettings: '"opsz" 144' }}>
-                Sunrise
-              </span>
-              <span className="mt-1 flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-[0.42em] text-white">
-                <span className="h-[2px] w-3.5 rounded-full bg-amber-400" aria-hidden="true" />
-                Travels
-              </span>
+            <Link href="/" aria-label="Sunrise Travels home" className="inline-flex">
+              <Wordmark tone="dark" size="footer" />
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-emerald-50/60">
               Your trusted partner for worldwide flights and Hajj and Umrah packages, from our office in Luton.
