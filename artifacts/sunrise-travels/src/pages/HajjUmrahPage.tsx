@@ -90,6 +90,7 @@ const sites: { name: string; location: string; image: string; position?: string 
   { name: "Masjid al-Haram", location: "Makkah", image: `${ASSET_BASE}images/makkah-kaaba.jpg` },
   { name: "Masjid Nabawi", location: "Madinah", image: `${ASSET_BASE}images/madinah-masjid-nabawi.jpg` },
   { name: "Masjid Quba", location: "Madinah", image: `${ASSET_BASE}images/masjid-quba.jpg`, position: "center 75%" },
+  { name: "Mount Arafat", location: "Makkah", image: `${ASSET_BASE}images/mount-arafat.jpg`, position: "center 40%" },
 ];
 
 const current = getCurrentHijri();
