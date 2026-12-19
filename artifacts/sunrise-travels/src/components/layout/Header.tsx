@@ -10,6 +10,7 @@ export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const hajjYear = getNextHajj().gregorianYear;
   const [location] = useLocation();
+
   const navLinks = [
     { href: "/", label: "Home" },
     { href: "/flights", label: "Flights" },
@@ -17,12 +18,15 @@ export default function Header() {
     { href: "/hajj", label: `Hajj ${hajjYear}` },
     { href: "/contact", label: "Contact Us" },
   ];
-  const isActive = (href: string) => (href === "/" ? location === "/" : location.startsWith(href));
+
+  const isActive = (href: string) =>
+    href === "/" ? location === "/" : location.startsWith(href);
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
+
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -39,15 +43,23 @@ export default function Header() {
       <div className="hidden bg-[#071B17] py-2 text-[0.68rem] uppercase tracking-[0.16em] text-emerald-50/70 md:block">
         <div className="container mx-auto flex items-center justify-between px-4">
           <div className="flex gap-6">
-            <a href={`tel:${PHONE_INTL}`} className="flex items-center gap-2 transition hover:text-amber-300">
+            <a
+              href={`tel:${PHONE_INTL}`}
+              className="flex items-center gap-2 transition hover:text-amber-300"
+            >
               <Phone className="h-3 w-3" />
               {PHONE}
             </a>
-            <a href={`mailto:${EMAIL}`} className="flex items-center gap-2 transition hover:text-amber-300">
+
+            <a
+              href={`mailto:${EMAIL}`}
+              className="flex items-center gap-2 transition hover:text-amber-300"
+            >
               <Mail className="h-3 w-3" />
               {EMAIL}
             </a>
           </div>
+
           <div className="flex items-center gap-2">
             <MapPin className="h-3 w-3" />
             <span>211A Dunstable Road, Luton, LU1 1DD</span>
@@ -56,12 +68,17 @@ export default function Header() {
       </div>
 
       {/* Main Nav */}
-      <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-3 lg:py-4">
-        <Link href="/" aria-label="Go to home page" className="flex shrink-0 items-center">
+      <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-4 lg:py-5">
+        {/* Larger Logo */}
+        <Link
+          href="/"
+          aria-label="Go to home page"
+          className="flex shrink-0 items-center"
+        >
           <img
             src="/logo.png"
             alt="Sunrise Travels"
-            className="h-16 w-auto object-contain sm:h-[4.5rem] lg:h-24"
+            className="h-20 w-auto object-contain sm:h-24 lg:h-[7.5rem]"
           />
         </Link>
 
@@ -69,6 +86,7 @@ export default function Header() {
         <nav className="hidden items-center gap-1 rounded-full border border-emerald-900/15 bg-emerald-100/90 p-1.5 shadow-inner lg:flex">
           {navLinks.map((link) => {
             const active = isActive(link.href);
+
             return (
               <Link
                 key={link.href}
@@ -87,7 +105,10 @@ export default function Header() {
                     {link.label}
                   </span>
                 )}
-                {active && <span className="absolute -bottom-0.5 left-1/2 h-1 w-6 -translate-x-1/2 rounded-full bg-amber-400" />}
+
+                {active && (
+                  <span className="absolute -bottom-0.5 left-1/2 h-1 w-6 -translate-x-1/2 rounded-full bg-amber-400" />
+                )}
               </Link>
             );
           })}
@@ -95,21 +116,33 @@ export default function Header() {
 
         {/* Desktop CTAs */}
         <div className="hidden items-center gap-3 lg:flex">
-          <Button asChild variant="outline" className="hidden xl:inline-flex border-primary/25 font-semibold text-primary hover:bg-primary/5">
+          <Button
+            asChild
+            variant="outline"
+            className="hidden xl:inline-flex border-primary/25 font-semibold text-primary hover:bg-primary/5"
+          >
             <a href={`tel:${PHONE_INTL}`}>
               <Phone className="mr-2 h-4 w-4" />
               {PHONE}
             </a>
           </Button>
-          <Button asChild className="bg-[#25D366] font-semibold text-white shadow-sm hover:bg-[#20bd5a]">
-            <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">
+
+          <Button
+            asChild
+            className="bg-[#25D366] font-semibold text-white shadow-sm hover:bg-[#20bd5a]"
+          >
+            <a
+              href={`https://wa.me/${WHATSAPP_NUMBER}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <MessageCircle className="mr-2 h-4 w-4" />
               WhatsApp Us
             </a>
           </Button>
         </div>
 
-        {/* Mobile actions */}
+        {/* Mobile Actions */}
         <div className="flex items-center gap-2 lg:hidden">
           <a
             href={`tel:${PHONE_INTL}`}
@@ -117,8 +150,11 @@ export default function Header() {
             className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-900/15 bg-white px-3 text-xs font-bold uppercase tracking-wide text-[#0D2B1D] shadow-sm transition active:scale-95"
           >
             <Phone className="h-4 w-4" />
-            <span>Call<span className="hidden min-[400px]:inline"> Us</span></span>
+            <span>
+              Call<span className="hidden min-[400px]:inline"> Us</span>
+            </span>
           </a>
+
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}`}
             target="_blank"
@@ -132,11 +168,12 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Mobile tab links */}
+      {/* Mobile Tab Links */}
       <nav className="border-t border-emerald-900/15 bg-emerald-100/90 lg:hidden">
         <div className="container mx-auto flex gap-1 px-2 py-2 sm:justify-center sm:gap-1.5 sm:px-3">
           {navLinks.map((link) => {
             const active = isActive(link.href);
+
             return (
               <Link
                 key={link.href}
