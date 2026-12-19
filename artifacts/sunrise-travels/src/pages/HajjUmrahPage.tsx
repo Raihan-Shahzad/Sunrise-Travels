@@ -78,7 +78,6 @@ const included = [
   { icon: Bus, label: "All Transfers", sub: "Airport & intercity" },
   { icon: MapPin, label: "Ziyarah Tour", sub: "Holy sites visits" },
   { icon: Users, label: "Group Leader", sub: "Experienced scholar" },
-  { icon: Clock, label: "24/7 Support", sub: "Always available" },
 ];
 
 const whyUs = [
