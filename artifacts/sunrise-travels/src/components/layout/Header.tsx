@@ -4,7 +4,6 @@ import { Phone, MessageCircle, MapPin, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PHONE, PHONE_INTL, WHATSAPP_NUMBER, EMAIL } from "@/lib/site-config";
 import { getNextHajj } from "@/lib/hijri";
-import Wordmark from "./Wordmark";
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -57,17 +56,8 @@ export default function Header() {
 
       {/* Main Nav */}
       <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-2.5 lg:p-4">
-        <Link href="/" aria-label="Sunrise Travels home" className="group flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-          {/* Logo emblem, cropped from /logo.png's transparent padding */}
-          <span className="relative block h-9 w-[70px] shrink-0 overflow-hidden transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-[86px] xl:h-12 xl:w-[94px]">
-            <img
-              src="/logo.png"
-              alt=""
-              className="absolute max-w-none"
-              style={{ width: "133.45%", height: "175.04%", left: "-15.9%", top: "-36.24%" }}
-            />
-          </span>
-          <Wordmark tone="light" size="header" />
+        <Link href="/" aria-label="Go to home page" className="flex shrink-0 items-center">
+          <img src="/logo.png" alt="Sunrise Travels" className="h-12 w-auto object-contain sm:h-14 lg:h-20" />
         </Link>
 
         {/* Desktop Navigation */}
@@ -119,10 +109,10 @@ export default function Header() {
           <a
             href={`tel:${PHONE_INTL}`}
             aria-label="Call us"
-            className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-emerald-900/15 bg-white px-2.5 min-[400px]:px-3 text-xs font-bold uppercase tracking-wide text-[#0D2B1D] shadow-sm transition active:scale-95"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-900/15 bg-white px-3 text-xs font-bold uppercase tracking-wide text-[#0D2B1D] shadow-sm transition active:scale-95"
           >
             <Phone className="h-4 w-4" />
-            <span className="hidden min-[400px]:inline">Call<span className="hidden sm:inline"> Us</span></span>
+            <span>Call<span className="hidden min-[400px]:inline"> Us</span></span>
           </a>
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}`}
