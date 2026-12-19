@@ -16,16 +16,22 @@ export default function Footer() {
     window.location.assign(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`);
   }
   return (
-    <footer className="mt-auto bg-[#071B17] py-16 text-emerald-50/70">
+    <footer className="mt-auto bg-[#071B17] py-12 text-emerald-50/70 md:py-16">
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:gap-x-10 lg:grid-cols-[1.1fr_1.1fr_0.95fr_1.2fr] lg:gap-x-12">
           {/* Brand */}
-          <div className="space-y-6">
-            <Link href="/" className="inline-flex items-center rounded-2xl bg-white p-3">
-              <img src="/logo.png" alt="Sunrise Travels" className="h-16 w-auto object-contain" />
+          <div className="col-span-2 space-y-5 md:col-span-1">
+            <Link href="/" aria-label="Sunrise Travels home" className="inline-flex flex-col items-start leading-none">
+              <span className="font-heading text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-300 to-orange-400" style={{ fontVariationSettings: '"opsz" 144' }}>
+                Sunrise
+              </span>
+              <span className="mt-1 flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-[0.42em] text-white">
+                <span className="h-[2px] w-3.5 rounded-full bg-amber-400" aria-hidden="true" />
+                Travels
+              </span>
             </Link>
-            <p className="text-sm leading-relaxed text-emerald-50/60">
-              Your trusted partner for worldwide flights and Hajj and Umrah packages.
+            <p className="max-w-xs text-sm leading-relaxed text-emerald-50/60">
+              Your trusted partner for worldwide flights and Hajj and Umrah packages, from our office in Luton.
             </p>
             <div className="flex gap-3 pt-1">
               <a href="#" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-accent hover:text-primary" aria-label="Facebook">
@@ -41,7 +47,7 @@ export default function Footer() {
           </div>
 
           {/* Contact & Hours */}
-          <div className="space-y-6">
+          <div className="col-span-2 space-y-5 md:col-span-1">
             <h4 className="font-heading text-lg font-semibold text-white">Contact Us</h4>
             <div className="space-y-4 text-sm">
               <a href={`tel:${PHONE_INTL}`} className="flex items-start gap-3 transition hover:text-amber-300">
@@ -68,9 +74,9 @@ export default function Footer() {
           </div>
 
           {/* Quick Links */}
-          <div className="space-y-6">
+          <div className="col-span-2 space-y-5 sm:col-span-1">
             <h4 className="font-heading text-lg font-semibold text-white">Quick Links</h4>
-            <nav className="flex flex-col gap-3 text-sm">
+            <nav className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-1">
               <Link href="/" className="transition-colors hover:text-amber-300">Home</Link>
               <Link href="/flights" className="transition-colors hover:text-amber-300">Flights</Link>
               <Link href="/umrah" className="transition-colors hover:text-amber-300">Umrah</Link>
@@ -81,7 +87,7 @@ export default function Footer() {
               href={GOOGLE_REVIEWS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg border border-amber-300/30 bg-amber-300/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-300/20"
+              className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-amber-300/30 bg-amber-300/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-300/20"
             >
               <Star className="h-4 w-4 fill-current" />
               Leave a Google review
@@ -89,7 +95,7 @@ export default function Footer() {
           </div>
 
           {/* Newsletter */}
-          <div className="space-y-6">
+          <div className="col-span-2 space-y-5 sm:col-span-1">
             <h4 className="font-heading text-lg font-semibold text-white">Newsletter</h4>
             <p className="text-sm text-emerald-50/60">Subscribe for the latest travel deals, Hajj/Umrah updates, and news.</p>
             <form className="flex flex-col gap-2" onSubmit={handleNewsletterSubmit}>
@@ -112,7 +118,7 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-sm text-emerald-50/40 md:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-sm text-emerald-50/40 md:flex-row">
           <p>© {new Date().getFullYear()} Sunrise Travels. All rights reserved.</p>
           <div className="flex gap-4">
             <a href="#" className="transition-colors hover:text-amber-300">Privacy Policy</a>
