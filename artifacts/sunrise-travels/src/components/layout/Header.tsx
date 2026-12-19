@@ -1,3 +1,4 @@
+
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Phone, MessageCircle, MapPin, Mail } from "lucide-react";
@@ -55,9 +56,13 @@ export default function Header() {
       </div>
 
       {/* Main Nav */}
-      <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-2.5 lg:p-4">
+      <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-3 lg:py-4">
         <Link href="/" aria-label="Go to home page" className="flex shrink-0 items-center">
-          <img src="/logo.png" alt="Sunrise Travels" className="h-12 w-auto object-contain sm:h-14 lg:h-20" />
+          <img
+            src="/logo.png"
+            alt="Sunrise Travels"
+            className="h-16 w-auto object-contain sm:h-[4.5rem] lg:h-24"
+          />
         </Link>
 
         {/* Desktop Navigation */}
