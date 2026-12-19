@@ -10,11 +10,12 @@ import ContactPage from "@/pages/ContactPage";
 import FlightsPage from "@/pages/FlightsPage";
 import UmrahPage from "@/pages/HajjUmrahPage";
 import HajjPage from "@/pages/HajjPage";
+import AdminPage from "@/pages/AdminPage";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
 
-function Router() {
+function SiteLayout() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
@@ -35,10 +36,19 @@ function Router() {
   );
 }
 
+function Router() {
+  return (
+    <Switch>
+      <Route path="/admin" component={AdminPage} />
+      <Route component={SiteLayout} />
+    </Switch>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+      <WouterRouter base={import.meta.env.BASE_URL.replace(/\\/$/, "")}>
         <Router />
         <Toaster />
       </WouterRouter>
