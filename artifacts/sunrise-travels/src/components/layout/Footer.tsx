@@ -1,9 +1,9 @@
+
 import { useState } from "react";
 import { Link } from "wouter";
 import { Phone, Mail, MapPin, Facebook, Instagram, Twitter, Clock, Star } from "lucide-react";
 import { PHONE, PHONE_INTL, EMAIL, WHATSAPP_NUMBER, GOOGLE_REVIEWS_URL } from "@/lib/site-config";
 import { getNextHajj } from "@/lib/hijri";
-import Wordmark from "./Wordmark";
 
 export default function Footer() {
   const hajjYear = getNextHajj().gregorianYear;
@@ -16,18 +16,26 @@ export default function Footer() {
     const message = `Hello Sunrise Travels, please add me to your newsletter: ${email}`;
     window.location.assign(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`);
   }
+
   return (
     <footer className="mt-auto bg-[#071B17] py-12 text-emerald-50/70 md:py-16">
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:gap-x-10 lg:grid-cols-[1.1fr_1.1fr_0.95fr_1.2fr] lg:gap-x-12">
+
           {/* Brand */}
           <div className="col-span-2 space-y-5 md:col-span-1">
-            <Link href="/" aria-label="Sunrise Travels home" className="inline-flex">
-              <Wordmark tone="dark" size="footer" />
+            <Link href="/" aria-label="Sunrise Travels home" className="inline-flex items-center">
+              <img
+                src="/logo.png"
+                alt="Sunrise Travels Centre Ltd"
+                className="h-20 w-auto object-contain"
+              />
             </Link>
+
             <p className="max-w-xs text-sm leading-relaxed text-emerald-50/60">
               Your trusted partner for worldwide flights and Hajj and Umrah packages, from our office in Luton.
             </p>
+
             <div className="flex gap-3 pt-1">
               <a href="#" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-accent hover:text-primary" aria-label="Facebook">
                 <Facebook className="h-4 w-4" />
@@ -113,8 +121,9 @@ export default function Footer() {
           </div>
         </div>
 
+        {/* Copyright */}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-sm text-emerald-50/40 md:flex-row">
-          <p>© {new Date().getFullYear()} Sunrise Travels. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Sunrise Travels Centre Ltd. All rights reserved.</p>
           <div className="flex gap-4">
             <a href="#" className="transition-colors hover:text-amber-300">Privacy Policy</a>
             <a href="#" className="transition-colors hover:text-amber-300">Terms of Service</a>
