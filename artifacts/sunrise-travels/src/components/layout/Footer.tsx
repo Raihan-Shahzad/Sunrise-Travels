@@ -22,7 +22,7 @@ export default function Footer() {
           {/* Brand */}
           <div className="space-y-6">
             <Link href="/" className="inline-flex items-center rounded-2xl bg-white p-3">
-              <img src="/sunrise-travels-logo.png" alt="Sunrise Travels" className="h-14 w-14 object-contain" />
+              <img src="/logo.jpg" alt="Sunrise Travels" className="h-16 w-auto object-contain" />
             </Link>
             <p className="text-sm leading-relaxed text-emerald-50/60">
               Your trusted partner for worldwide flights and Hajj and Umrah packages.
