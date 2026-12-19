@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { MobileDrawer } from "./MobileDrawer";
 import { Phone, MessageCircle, MapPin, Mail } from "lucide-react";
@@ -9,6 +9,15 @@ import { getNextHajj } from "@/lib/hijri";
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const hajjYear = getNextHajj().gregorianYear;
+  const [location] = useLocation();
+  const navLinks = [
+    { href: "/", label: "Home" },
+    { href: "/flights", label: "Flights" },
+    { href: "/umrah", label: "Umrah" },
+    { href: "/hajj", label: `Hajj ${hajjYear}` },
+    { href: "/contact", label: "Contact Us" },
+  ];
+  const isActive = (href: string) => (href === "/" ? location === "/" : location.startsWith(href));
 
   useEffect(() => {
     const handleScroll = () => {
@@ -53,17 +62,36 @@ export default function Header() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-6 text-[0.76rem] font-semibold uppercase tracking-[0.13em] text-slate-700 lg:flex">
-          <Link href="/" className="transition-colors hover:text-accent-600">Home</Link>
-          <Link href="/flights" className="transition-colors hover:text-accent-600">Flights</Link>
-          <Link href="/umrah" className="transition-colors hover:text-accent-600">Umrah</Link>
-          <Link href="/hajj" className="transition-colors hover:text-accent-600">Hajj {hajjYear}</Link>
-          <Link href="/contact" className="transition-colors hover:text-accent-600">Contact Us</Link>
+        <nav className="hidden items-center gap-1 rounded-full border border-emerald-900/10 bg-emerald-50/60 p-1.5 shadow-inner lg:flex">
+          {navLinks.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={`relative whitespace-nowrap rounded-full px-3 py-2 text-[0.74rem] font-extrabold uppercase tracking-[0.1em] xl:px-4 xl:text-[0.8rem] xl:tracking-[0.12em] transition-all duration-200 ${
+                  active
+                    ? "bg-[#0D2B1D] text-white shadow-md shadow-emerald-900/20"
+                    : "group hover:scale-110 hover:bg-white hover:shadow-sm"
+                }`}
+              >
+                {active ? (
+                  link.label
+                ) : (
+                  <span className="bg-[linear-gradient(to_right,#C08A00_0%,#047857_50%,#0D2B1D_50%,#0D2B1D_100%)] bg-[length:200%_100%] bg-[position:100%_0] bg-clip-text text-transparent transition-[background-position] duration-500 ease-out group-hover:bg-[position:0%_0]">
+                    {link.label}
+                  </span>
+                )}
+                {active && <span className="absolute -bottom-0.5 left-1/2 h-1 w-6 -translate-x-1/2 rounded-full bg-amber-400" />}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Desktop CTAs */}
         <div className="hidden items-center gap-3 lg:flex">
-          <Button asChild variant="outline" className="border-primary/25 font-semibold text-primary hover:bg-primary/5">
+          <Button asChild variant="outline" className="hidden xl:inline-flex border-primary/25 font-semibold text-primary hover:bg-primary/5">
             <a href={`tel:${PHONE_INTL}`}>
               <Phone className="mr-2 h-4 w-4" />
               {PHONE}
