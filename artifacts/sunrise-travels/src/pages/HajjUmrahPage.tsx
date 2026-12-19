@@ -1,49 +1,79 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Phone, MessageCircle, Star, Shield, Heart, Clock, Plane, Bus, FileText, MapPin, Users, ChevronRight, Building2 } from "lucide-react";
+import { Check, Phone, MessageCircle, Star, Shield, Heart, Clock, Plane, Bus, FileText, MapPin, Users, ChevronRight, CalendarDays } from "lucide-react";
 import { PHONE_INTL, WHATSAPP_NUMBER } from "@/lib/site-config";
 import { Link } from "wouter";
 import { getCurrentHijri } from "@/lib/hijri";
 
 const ASSET_BASE = import.meta.env.BASE_URL;
 
-const packages = [
-  {
-    tier: "Economy",
-    stars: 3,
-    price: "£850",
-    badge: null,
-    color: "border-slate-200",
-    headerBg: "bg-slate-700",
-    makkah: "3-Star Hotel · 700m from Haram",
-    madinah: "3-Star Hotel · 400m from Masjid Nabawi",
-    nights: "14 nights",
-    features: ["Return Flights (Economy)", "Umrah Visa Included", "Return Transfers", "Group Ziyarah Tour", "24/7 Support"],
-  },
-  {
-    tier: "Standard",
-    stars: 4,
-    price: "£1,150",
-    badge: "Most Popular",
-    color: "border-amber-400",
-    headerBg: "bg-emerald-800",
-    makkah: "4-Star Hotel · Emaar Grand or similar",
-    madinah: "4-Star Hotel · Saja Al Madinah or similar",
-    nights: "14 nights",
-     features: ["Return Flights (Economy)", "Umrah Visa Included", "Private Transfers", "Guided Ziyarah in both cities", "24/7 Dedicated Support"],
-  },
-  {
-    tier: "Premium",
-    stars: 5,
-    price: "£1,450",
-    badge: "Best Experience",
-    color: "border-amber-500",
-    headerBg: "bg-[#1B3A2D]",
-    makkah: "5-Star Hotel · Swissotel or similar",
-    madinah: "5-Star Hotel · Pullman Zamzam or similar",
-    nights: "14–21 nights",
-     features: ["Return Flights (Business Class opt.)", "E-Visa Fast Track", "Private Luxury Transfers", "Exclusive Guided Ziyarah", "Dedicated Agent"],
-  },
-];
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+
+type UmrahPackage = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  price_from: number;
+  duration_days: number | null;
+  departure_date: string | null;
+  return_date: string | null;
+  makkah_hotel: string | null;
+  madinah_hotel: string | null;
+  makkah_hotel_stars: number | null;
+  madinah_hotel_stars: number | null;
+  inclusions: string[] | null;
+  image_urls: string[] | null;
+  featured: boolean;
+};
+
+const PACKAGE_COLUMNS = "id,title,subtitle,description,price_from,duration_days,departure_date,return_date,makkah_hotel,madinah_hotel,makkah_hotel_stars,madinah_hotel_stars,inclusions,image_urls,featured";
+
+function formatDate(value: string | null) {
+  if (!value) return "";
+  const d = new Date(`${value}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function HotelStars({ count }: { count: number | null }) {
+  if (!count) return null;
+  return (
+    <span className="inline-flex gap-0.5 text-amber-400" aria-label={`${count}-star hotel`}>
+      {Array.from({ length: count }, (_, i) => <Star key={i} className="w-3 h-3 fill-current" />)}
+    </span>
+  );
+}
+
+function usePublishedPackages() {
+  const [packages, setPackages] = useState<UmrahPackage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      if (!SUPABASE_URL || !SUPABASE_KEY) { setFailed(true); setLoading(false); return; }
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/umrah_packages?select=${PACKAGE_COLUMNS}&status=eq.published&order=featured.desc,created_at.desc`,
+          { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } },
+        );
+        if (!res.ok) throw new Error(String(res.status));
+        const rows = (await res.json()) as UmrahPackage[];
+        if (!cancelled) setPackages(rows);
+      } catch {
+        if (!cancelled) setFailed(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void load();
+    return () => { cancelled = true; };
+  }, []);
+
+  return { packages, loading, failed };
+}
 
 const included = [
   { icon: Plane, label: "Return Flights", sub: "From UK airports" },
@@ -69,6 +99,8 @@ const sites: { name: string; location: string; image: string; position?: string 
 const current = getCurrentHijri();
 
 export default function UmrahPage() {
+  const { packages, loading, failed } = usePublishedPackages();
+
   return (
     <div className="bg-slate-50 min-h-screen">
 
@@ -160,72 +192,140 @@ export default function UmrahPage() {
             <div id="packages">
               <span className="text-emerald-700 font-semibold tracking-wider uppercase text-xs mb-2 block">{current.gregorianYear} / {current.hijriYear}H Packages</span>
               <h2 className="font-heading text-3xl font-bold mb-8 text-slate-900">Choose Your Package</h2>
+              {loading ? (
+                <div className="space-y-6">
+                  {[0, 1].map((i) => (
+                    <div key={i} className="bg-white rounded-2xl border-2 border-slate-200 overflow-hidden animate-pulse">
+                      <div className="flex flex-col md:flex-row">
+                        <div className="md:w-72 h-48 md:h-auto bg-slate-200" />
+                        <div className="flex-1 p-6 space-y-3">
+                          <div className="h-5 w-1/2 bg-slate-200 rounded" />
+                          <div className="h-4 w-1/3 bg-slate-100 rounded" />
+                          <div className="h-16 bg-slate-100 rounded-xl" />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : packages.length === 0 ? (
+                <div className="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-10 text-center">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700 mx-auto mb-4">
+                    <Star className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-heading text-xl font-bold text-slate-900">
+                    {failed ? "Packages are unavailable right now" : "New packages coming soon"}
+                  </h3>
+                  <p className="text-slate-500 text-sm mt-2 max-w-md mx-auto">
+                    Call or message us for current Umrah dates and prices — we'll put together a free, no-obligation quote.
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6">
+                    <a href={`tel:${PHONE_INTL}`} className="flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                      <Phone className="w-4 h-4" /> Call Us
+                    </a>
+                    <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1fbd5a] text-white px-6 py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                      <MessageCircle className="w-4 h-4" /> WhatsApp
+                    </a>
+                  </div>
+                </div>
+              ) : (
               <div className="space-y-6">
-                {packages.map((pkg, i) => (
+                {packages.map((pkg, i) => {
+                  const image = pkg.image_urls?.[0];
+                  const dates = [formatDate(pkg.departure_date), formatDate(pkg.return_date)].filter(Boolean).join(" – ");
+                  const inclusions = pkg.inclusions ?? [];
+                  return (
                   <motion.div
-                    key={i}
+                    key={pkg.id}
                     initial={{ opacity: 0, y: 16 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    transition={{ delay: i * 0.1 }}
-                    className={`bg-white rounded-2xl border-2 ${pkg.color} shadow-sm overflow-hidden`}
+                    transition={{ delay: Math.min(i, 4) * 0.1 }}
+                    className={`bg-white rounded-2xl border-2 ${pkg.featured ? "border-amber-400" : "border-slate-200"} shadow-sm overflow-hidden`}
                   >
-                    {pkg.badge && (
+                    {pkg.subtitle && (
                       <div className="bg-amber-500 text-[#0D2B1D] text-xs font-bold uppercase tracking-wider px-4 py-1.5 text-center">
-                        ✦ {pkg.badge}
+                        ✦ {pkg.subtitle}
                       </div>
                     )}
-                    <div className="p-6 flex flex-col md:flex-row gap-6">
-                      <div className="flex-1 space-y-4">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h3 className="font-heading text-xl font-bold text-slate-900">{pkg.tier} Umrah</h3>
-                            <div className="flex text-amber-400 mt-1 gap-0.5">
-                              {[...Array(pkg.stars)].map((_, idx) => <Star key={idx} className="w-3.5 h-3.5 fill-current" />)}
+                    <div className="flex flex-col md:flex-row">
+                      <div className="relative md:w-72 shrink-0 aspect-[16/9] md:aspect-auto bg-gradient-to-br from-emerald-900 to-[#0D2B1D]">
+                        {image ? (
+                          <img src={image} alt={pkg.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                        ) : (
+                          <div
+                            className="absolute inset-0 bg-cover bg-center opacity-60"
+                            style={{ backgroundImage: `url('${ASSET_BASE}images/makkah-kaaba.jpg')` }}
+                          />
+                        )}
+                      </div>
+                    <div className="p-6 flex flex-col lg:flex-row gap-6 flex-1 min-w-0">
+                      <div className="flex-1 space-y-4 min-w-0">
+                        <div className="flex justify-between items-start gap-4">
+                          <div className="min-w-0">
+                            <h3 className="font-heading text-xl font-bold text-slate-900">{pkg.title}</h3>
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-1.5">
+                              {pkg.duration_days ? <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" />{pkg.duration_days} days</span> : null}
+                              {dates && <span className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" />{dates}</span>}
                             </div>
-                            <p className="text-xs text-slate-500 mt-1">{pkg.nights}</p>
                           </div>
-                          <div className="text-right">
+                          <div className="text-right shrink-0">
                             <span className="text-xs text-slate-400">Starting from</span>
-                            <div className="font-bold text-2xl text-emerald-700">{pkg.price}</div>
+                            <div className="font-bold text-2xl text-emerald-700">£{Number(pkg.price_from).toLocaleString("en-GB")}</div>
                             <span className="text-xs text-slate-400">per person</span>
                           </div>
                         </div>
 
-                        <div className="bg-slate-50 rounded-xl p-4 space-y-2 text-sm">
-                          <div className="flex items-start gap-2 text-slate-700">
-                            <span className="text-amber-500 shrink-0 mt-0.5">🕋</span>
-                            <span><strong>Makkah:</strong> {pkg.makkah}</span>
+                        {(pkg.makkah_hotel || pkg.madinah_hotel) && (
+                          <div className="bg-slate-50 rounded-xl p-4 space-y-2 text-sm">
+                            {pkg.makkah_hotel && (
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700">
+                                <span className="text-amber-500 shrink-0">🕋</span>
+                                <span><strong>Makkah:</strong> {pkg.makkah_hotel}</span>
+                                <HotelStars count={pkg.makkah_hotel_stars} />
+                              </div>
+                            )}
+                            {pkg.madinah_hotel && (
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700">
+                                <span className="text-emerald-600 shrink-0">🕌</span>
+                                <span><strong>Madinah:</strong> {pkg.madinah_hotel}</span>
+                                <HotelStars count={pkg.madinah_hotel_stars} />
+                              </div>
+                            )}
                           </div>
-                          <div className="flex items-start gap-2 text-slate-700">
-                            <span className="text-emerald-600 shrink-0 mt-0.5">🕌</span>
-                            <span><strong>Madinah:</strong> {pkg.madinah}</span>
-                          </div>
-                        </div>
+                        )}
 
-                        <div className="grid grid-cols-2 gap-y-1.5 gap-x-4">
-                          {pkg.features.map((f, idx) => (
-                            <div key={idx} className="flex items-center gap-2 text-sm text-slate-600">
-                              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              <span>{f}</span>
-                            </div>
-                          ))}
-                        </div>
+                        {pkg.description && (
+                          <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{pkg.description}</p>
+                        )}
+
+                        {inclusions.length > 0 && (
+                          <div className="grid sm:grid-cols-2 gap-y-1.5 gap-x-4">
+                            {inclusions.map((f, idx) => (
+                              <div key={idx} className="flex items-center gap-2 text-sm text-slate-600">
+                                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span>{f}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="flex flex-col gap-3 justify-center md:border-l md:border-slate-100 md:pl-6 md:w-44 shrink-0">
+                      <div className="flex flex-col gap-3 justify-center lg:border-l lg:border-slate-100 lg:pl-6 lg:w-44 shrink-0">
                         <a href={`tel:${PHONE_INTL}`} className="flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
                           <Phone className="w-4 h-4" /> Call to Book
                         </a>
-                        <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1fbd5a] text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
+                        <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Assalamu alaikum, I'm interested in the "${pkg.title}" Umrah package.`)}`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1fbd5a] text-white py-2.5 rounded-xl text-sm font-semibold transition-colors">
                           <MessageCircle className="w-4 h-4" /> WhatsApp
                         </a>
                         <p className="text-center text-xs text-slate-400">Free quote · No commitment</p>
                       </div>
                     </div>
+                    </div>
                   </motion.div>
-                ))}
+                  );
+                })}
               </div>
+              )}
             </div>
 
             {/* What's included */}
