@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Phone, Mail, MapPin, Facebook, Instagram, Twitter, Clock } from "lucide-react";
-import { PHONE, PHONE_INTL, EMAIL, WHATSAPP_NUMBER } from "@/lib/site-config";
+import { Phone, Mail, MapPin, Facebook, Instagram, Twitter, Clock, Star } from "lucide-react";
+import { PHONE, PHONE_INTL, EMAIL, WHATSAPP_NUMBER, GOOGLE_REVIEWS_URL } from "@/lib/site-config";
 import { getNextHajj } from "@/lib/hijri";
 
 export default function Footer() {
@@ -77,6 +77,15 @@ export default function Footer() {
               <Link href="/hajj" className="transition-colors hover:text-amber-300">Hajj {hajjYear}</Link>
               <Link href="/contact" className="transition-colors hover:text-amber-300">Contact Us</Link>
             </nav>
+            <a
+              href={GOOGLE_REVIEWS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-amber-300/30 bg-amber-300/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-300/20"
+            >
+              <Star className="h-4 w-4 fill-current" />
+              Leave a Google review
+            </a>
           </div>
 
           {/* Newsletter */}

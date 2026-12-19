@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 import { motion } from "framer-motion";
 import SectionHeading from "@/components/SectionHeading";
+import { GOOGLE_REVIEWS_URL } from "@/lib/site-config";
 
 const testimonials = [
   { name: "Loves travel", rating: 5, text: "Excellent customer service! I've been using Sunrise Travel for the past five years.", date: "Google review" },
@@ -12,7 +13,6 @@ const testimonials = [
 ];
 
 const scrollItems = [...testimonials, ...testimonials];
-const GOOGLE_REVIEWS_URL = "https://www.google.com/maps/place/Sunrise+Travels+Centre+ltd/@51.8859051,-0.4320476,17z/data=!4m16!1m7!3m6!1s0x48764857d56874fd:0xdcb88ea4a349edc3!2sSunrise+Travels+Centre+ltd!8m2!3d51.8859018!4d-0.4294727!16s%2Fg%2F1w0h6_px!3m7!1s0x48764857d56874fd:0xdcb88ea4a349edc3!8m2!3d51.8859018!4d-0.4294727!9m1!1b1!16s%2Fg%2F1w0h6_px";
 
 export default function Testimonials() {
   return (
@@ -64,6 +64,28 @@ export default function Testimonials() {
             </div>
           ))}
         </motion.div>
+      </div>
+
+      <div className="container mx-auto mt-14 px-4">
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 rounded-2xl border border-amber-300/25 bg-amber-300/[0.07] p-8 text-center sm:flex-row sm:justify-between sm:text-left">
+          <div>
+            <p className="font-heading text-xl font-semibold text-white">
+              Travelled with us recently?
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-emerald-50/60">
+              A quick Google review helps other travellers find us — it only takes a minute.
+            </p>
+          </div>
+          <a
+            href={GOOGLE_REVIEWS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-amber-300 px-6 py-3 text-sm font-bold text-[#071B17] transition-colors hover:bg-amber-200"
+          >
+            <Star className="h-4 w-4 fill-current" />
+            Leave a Google review
+          </a>
+        </div>
       </div>
     </section>
   );
