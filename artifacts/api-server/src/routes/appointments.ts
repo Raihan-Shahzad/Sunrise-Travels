@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, appointmentsTable } from "@workspace/db";
 import { insertAppointmentSchema } from "@workspace/db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { logger } from "../lib/logger";
 import { createAppointmentCalendarEvent } from "../lib/google-calendar";
 
@@ -32,6 +32,29 @@ const APPOINTMENT_TIMES = [
 
 function formatReference(id: number): string {
   return `ST-${String(id).padStart(5, "0")}`;
+}
+
+const LONDON_DATE = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/London",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function todayInLondon(): string {
+  return LONDON_DATE.format(new Date());
+}
+
+function isValidDateKey(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(year, month - 1, day);
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  );
 }
 
 router.post("/appointments", async (req, res) => {
@@ -68,6 +91,20 @@ router.post("/appointments", async (req, res) => {
     if (data.appointmentTime && !APPOINTMENT_TIMES.includes(data.appointmentTime)) {
       res.status(400).json({ error: "Please choose a valid appointment time." });
       return;
+    }
+    if (Boolean(data.appointmentDate) !== Boolean(data.appointmentTime)) {
+      res.status(400).json({ error: "Please choose both an appointment date and time." });
+      return;
+    }
+    if (data.appointmentDate) {
+      if (!isValidDateKey(data.appointmentDate)) {
+        res.status(400).json({ error: "Please choose a valid appointment date." });
+        return;
+      }
+      if (data.appointmentDate < todayInLondon()) {
+        res.status(400).json({ error: "Please choose today or a future date." });
+        return;
+      }
     }
 
     if (data.appointmentDate && data.appointmentTime) {
@@ -146,26 +183,6 @@ router.post("/appointments", async (req, res) => {
     res.status(201).json({ ...created, reference });
   } catch (err) {
     console.error("POST /appointments error:", err);
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-router.get("/appointments", async (_req, res) => {
-  try {
-    const appointments = await db
-      .select()
-      .from(appointmentsTable)
-      .orderBy(desc(appointmentsTable.createdAt))
-      .limit(100);
-
-    res.json(
-      appointments.map((appointment) => ({
-        ...appointment,
-        reference: formatReference(appointment.id),
-      })),
-    );
-  } catch (err) {
-    console.error("GET /appointments error:", err);
     res.status(500).json({ error: "Internal server error" });
   }
 });

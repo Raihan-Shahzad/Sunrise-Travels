@@ -17,7 +17,7 @@ export default function ContactPage() {
       <section className="py-16 container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto">
           {/* Contact Info */}
-          <div className="space-y-8">
+          <div className="min-w-0 space-y-8">
             <div>
               <h2 className="font-heading text-3xl font-bold mb-6 text-slate-900">Contact Information</h2>
               <p className="text-slate-600 mb-8 leading-relaxed">
@@ -74,7 +74,7 @@ export default function ContactPage() {
           </div>
 
           {/* Form */}
-          <div>
+          <div className="min-w-0">
             <ContactForm />
           </div>
         </div>

@@ -1,10 +1,20 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { Phone, Mail, MapPin, Facebook, Instagram, Twitter, Clock } from "lucide-react";
-import { PHONE, PHONE_INTL, EMAIL } from "@/lib/site-config";
+import { PHONE, PHONE_INTL, EMAIL, WHATSAPP_NUMBER } from "@/lib/site-config";
 import { getNextHajj } from "@/lib/hijri";
 
 export default function Footer() {
   const hajjYear = getNextHajj().gregorianYear;
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+
+  function handleNewsletterSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    const email = newsletterEmail.trim();
+    if (!email) return;
+    const message = `Hello Sunrise Travels, please add me to your newsletter: ${email}`;
+    window.location.assign(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`);
+  }
   return (
     <footer className="mt-auto bg-[#071B17] py-16 text-emerald-50/70">
       <div className="container mx-auto px-4">
@@ -73,10 +83,12 @@ export default function Footer() {
           <div className="space-y-6">
             <h4 className="font-heading text-lg font-semibold text-white">Newsletter</h4>
             <p className="text-sm text-emerald-50/60">Subscribe for the latest travel deals, Hajj/Umrah updates, and news.</p>
-            <form className="flex flex-col gap-2" onSubmit={(e) => e.preventDefault()}>
+            <form className="flex flex-col gap-2" onSubmit={handleNewsletterSubmit}>
               <input
                 type="email"
                 placeholder="Email address"
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
                 className="rounded-md border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-emerald-50/40 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                 required
               />
@@ -86,6 +98,7 @@ export default function Footer() {
               >
                 Subscribe
               </button>
+              <p className="text-xs text-emerald-50/40">Opens WhatsApp to confirm your subscription.</p>
             </form>
           </div>
         </div>
