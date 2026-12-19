@@ -328,8 +328,8 @@
                     type="button"
                     disabled={disabled}
                     onClick={() => {
-                      onChange(dateKey);
                       onBlur?.();
+                      onChange(dateKey);
                       setOpen(false);
                     }}
                     className={cn(
