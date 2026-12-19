@@ -61,7 +61,7 @@ export default function Header() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-1 rounded-full border border-emerald-900/10 bg-emerald-50/60 p-1.5 shadow-inner lg:flex">
+        <nav className="hidden items-center gap-1 rounded-full border border-emerald-900/15 bg-emerald-100/90 p-1.5 shadow-inner lg:flex">
           {navLinks.map((link) => {
             const active = isActive(link.href);
             return (
@@ -128,7 +128,7 @@ export default function Header() {
       </div>
 
       {/* Mobile tab links */}
-      <nav className="border-t border-emerald-900/10 bg-emerald-50/70 lg:hidden">
+      <nav className="border-t border-emerald-900/15 bg-emerald-100/90 lg:hidden">
         <div className="container mx-auto flex gap-1 px-2 py-2 sm:justify-center sm:gap-1.5 sm:px-3">
           {navLinks.map((link) => {
             const active = isActive(link.href);
