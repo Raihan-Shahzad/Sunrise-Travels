@@ -1,6 +1,5 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { MobileDrawer } from "./MobileDrawer";
 import { Phone, MessageCircle, MapPin, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PHONE, PHONE_INTL, WHATSAPP_NUMBER, EMAIL } from "@/lib/site-config";
@@ -56,9 +55,9 @@ export default function Header() {
       </div>
 
       {/* Main Nav */}
-      <div className="container mx-auto flex items-center justify-between p-4">
+      <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-2.5 lg:p-4">
         <Link href="/" aria-label="Go to home page" className="flex shrink-0 items-center">
-          <img src="/logo.png" alt="Sunrise Travels" className="h-16 w-auto object-contain md:h-20" />
+          <img src="/logo.png" alt="Sunrise Travels" className="h-12 w-auto object-contain sm:h-14 lg:h-20" />
         </Link>
 
         {/* Desktop Navigation */}
@@ -105,16 +104,57 @@ export default function Header() {
           </Button>
         </div>
 
-        {/* Mobile controls */}
+        {/* Mobile actions */}
         <div className="flex items-center gap-2 lg:hidden">
-          <Button asChild size="sm" className="hidden bg-[#25D366] text-white hover:bg-[#20bd5a] sm:flex">
-            <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">
-              WhatsApp
-            </a>
-          </Button>
-          <MobileDrawer />
+          <a
+            href={`tel:${PHONE_INTL}`}
+            aria-label="Call us"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-900/15 bg-white px-3 text-xs font-bold uppercase tracking-wide text-[#0D2B1D] shadow-sm transition active:scale-95"
+          >
+            <Phone className="h-4 w-4" />
+            <span>Call<span className="hidden min-[400px]:inline"> Us</span></span>
+          </a>
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="WhatsApp us"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#25D366] px-3 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-[#20bd5a] active:scale-95"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>WhatsApp</span>
+          </a>
         </div>
       </div>
+
+      {/* Mobile tab links */}
+      <nav className="border-t border-emerald-900/10 bg-emerald-50/70 lg:hidden">
+        <div className="container mx-auto flex gap-1 px-2 py-2 sm:justify-center sm:gap-1.5 sm:px-3">
+          {navLinks.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex-1 whitespace-nowrap rounded-full px-1 py-1.5 text-center text-[0.62rem] font-extrabold uppercase tracking-[0.02em] transition active:scale-95 min-[400px]:text-[0.68rem] sm:flex-none sm:px-3 sm:text-[0.7rem] sm:tracking-[0.08em] ${
+                  active
+                    ? "bg-[#0D2B1D] text-white shadow-md shadow-emerald-900/20"
+                    : "bg-white text-[#0D2B1D] shadow-sm ring-1 ring-emerald-900/10"
+                }`}
+              >
+                {link.href === "/contact" ? (
+                  <>
+                    Contact<span className="hidden sm:inline"> Us</span>
+                  </>
+                ) : (
+                  link.label
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </header>
   );
 }
