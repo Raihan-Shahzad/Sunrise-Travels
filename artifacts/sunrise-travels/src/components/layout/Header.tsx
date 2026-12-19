@@ -56,8 +56,17 @@ export default function Header() {
 
       {/* Main Nav */}
       <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-2.5 lg:p-4">
-        <Link href="/" aria-label="Go to home page" className="flex shrink-0 items-center">
-          <img src="/logo.png" alt="Sunrise Travels" className="h-12 w-auto object-contain sm:h-14 lg:h-20" />
+        <Link href="/" aria-label="Sunrise Travels home" className="group flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+          <img src="/logo-header.png" alt="" className="h-9 w-auto object-contain sm:h-11 lg:h-12 xl:h-14" />
+          <span className="flex flex-col leading-none">
+            <span className="font-heading text-[1.2rem] font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-[#1a2f6b] via-[#1f4fa8] to-[#1a2f6b] sm:text-[1.5rem] lg:text-[1.55rem] xl:text-[1.8rem]">
+              Sunrise
+            </span>
+            <span className="mt-1 flex items-center gap-1.5 text-[0.56rem] font-semibold uppercase tracking-[0.42em] text-amber-600 sm:text-[0.68rem] xl:text-[0.74rem]">
+              <span className="h-px w-3 bg-amber-500/70 sm:w-4" aria-hidden="true" />
+              Travels
+            </span>
+          </span>
         </Link>
 
         {/* Desktop Navigation */}
@@ -109,10 +118,10 @@ export default function Header() {
           <a
             href={`tel:${PHONE_INTL}`}
             aria-label="Call us"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-900/15 bg-white px-3 text-xs font-bold uppercase tracking-wide text-[#0D2B1D] shadow-sm transition active:scale-95"
+            className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-emerald-900/15 bg-white px-2.5 min-[400px]:px-3 text-xs font-bold uppercase tracking-wide text-[#0D2B1D] shadow-sm transition active:scale-95"
           >
             <Phone className="h-4 w-4" />
-            <span>Call<span className="hidden min-[400px]:inline"> Us</span></span>
+            <span className="hidden min-[400px]:inline">Call<span className="hidden sm:inline"> Us</span></span>
           </a>
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}`}
@@ -137,7 +146,7 @@ export default function Header() {
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex-1 whitespace-nowrap rounded-full px-1 py-1.5 text-center text-[0.62rem] font-extrabold uppercase tracking-[0.02em] transition active:scale-95 min-[400px]:text-[0.68rem] sm:flex-none sm:px-3 sm:text-[0.7rem] sm:tracking-[0.08em] ${
+                className={`flex-1 whitespace-nowrap rounded-full px-1 py-2 text-center text-[0.66rem] font-black uppercase leading-none tracking-normal transition active:scale-95 min-[400px]:text-[0.72rem] sm:flex-none sm:px-4 sm:text-[0.82rem] sm:tracking-[0.06em] ${
                   active
                     ? "bg-[#0D2B1D] text-white shadow-md shadow-emerald-900/20"
                     : "bg-white text-[#0D2B1D] shadow-sm ring-1 ring-emerald-900/10"
