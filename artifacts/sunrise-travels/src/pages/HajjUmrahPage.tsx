@@ -26,6 +26,12 @@ type UmrahPackage = {
   featured: boolean;
 };
 
+const PACKAGE_INCLUSIONS = [
+  { label: "Flights Included", icon: Plane },
+  { label: "Transport Included", icon: Bus },
+  { label: "Ziyarah Included", icon: MapPin },
+];
+
 const PACKAGE_COLUMNS = "id,title,subtitle,price_from,duration_days,departure_date,return_date,makkah_hotel,madinah_hotel,makkah_hotel_stars,madinah_hotel_stars,image_urls,featured";
 
 function formatDate(value: string | null) {
@@ -289,6 +295,16 @@ export default function UmrahPage() {
                             )}
                           </div>
                         )}
+
+                        <ul className="flex flex-wrap gap-2" aria-label="Included in this package">
+                          {PACKAGE_INCLUSIONS.map(({ label, icon: Icon }) => (
+                            <li key={label} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1 text-xs font-semibold">
+                              <Icon className="w-3.5 h-3.5 text-amber-500" />
+                              {label}
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            </li>
+                          ))}
+                        </ul>
                       </div>
 
                       <div className="flex flex-col gap-3 justify-center lg:border-l lg:border-slate-100 lg:pl-6 lg:w-44 shrink-0">
