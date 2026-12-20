@@ -8,22 +8,28 @@ import { getNextHajj } from "@/lib/hijri";
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isTopRowHidden, setIsTopRowHidden] = useState(false);
   const hajjYear = getNextHajj().gregorianYear;
   const [location] = useLocation();
   const navLinks = [
-    { href: "/", label: "Home" },
-    { href: "/flights", label: "Flights" },
-    { href: "/umrah", label: "Umrah" },
-    { href: "/hajj", label: `Hajj ${hajjYear}` },
-    { href: "/contact", label: "Contact Us" },
+    { href: "/", label: "Home", shortLabel: "Home" },
+    { href: "/flights", label: "Flights", shortLabel: "Flights" },
+    { href: "/umrah", label: "Umrah", shortLabel: "Umrah" },
+    { href: "/hajj", label: `Hajj ${hajjYear}`, shortLabel: "Hajj" },
+    { href: "/contact", label: "Contact Us", shortLabel: "Contact" },
   ];
   const isActive = (href: string) => (href === "/" ? location === "/" : location.startsWith(href));
 
   useEffect(() => {
+    let lastY = window.scrollY;
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      const y = window.scrollY;
+      setIsScrolled(y > 20);
+      if (Math.abs(y - lastY) < 6) return;
+      setIsTopRowHidden(y > lastY && y > 72);
+      lastY = y;
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -55,13 +61,19 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Main Nav */}
-      <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-3 lg:py-4">
+      {/* Main Nav — logo + actions collapse on mobile when scrolling down */}
+      <div
+        className={`container mx-auto flex items-center justify-between gap-3 overflow-hidden px-4 transition-all duration-300 lg:py-4 ${
+          isTopRowHidden
+            ? "max-h-0 py-0 opacity-0 lg:max-h-none lg:py-4 lg:opacity-100"
+            : "max-h-32 py-3 opacity-100"
+        }`}
+      >
         <Link href="/" aria-label="Go to home page" className="flex shrink-0 items-center">
           <img
             src="/logo.png"
             alt="Sunrise Travels"
-            className="h-16 w-auto object-contain sm:h-[4.5rem] lg:h-24"
+            className="h-14 w-auto object-contain sm:h-[4.5rem] lg:h-24"
           />
         </Link>
 
@@ -114,50 +126,47 @@ export default function Header() {
           <a
             href={`tel:${PHONE_INTL}`}
             aria-label="Call us"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-900/15 bg-white px-3 text-xs font-bold uppercase tracking-wide text-[#0D2B1D] shadow-sm transition active:scale-95"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-emerald-900/15 bg-white text-[#0D2B1D] shadow-sm transition hover:bg-emerald-50 active:scale-95"
           >
-            <Phone className="h-4 w-4" />
-            <span>Call<span className="hidden min-[400px]:inline"> Us</span></span>
+            <Phone className="h-[18px] w-[18px]" />
           </a>
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}`}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="WhatsApp us"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#25D366] px-3 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-[#20bd5a] active:scale-95"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition hover:bg-[#20bd5a] active:scale-95"
           >
-            <MessageCircle className="h-4 w-4" />
-            <span>WhatsApp</span>
+            <MessageCircle className="h-[18px] w-[18px]" />
           </a>
         </div>
       </div>
 
-      {/* Mobile tab links */}
+      {/* Mobile tab links — five equal columns, always fits the screen */}
       <nav className="border-t border-emerald-900/15 bg-emerald-100/90 lg:hidden">
-        <div className="container mx-auto flex gap-1 px-2 py-2 sm:justify-center sm:gap-1.5 sm:px-3">
-          {navLinks.map((link) => {
-            const active = isActive(link.href);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex-1 whitespace-nowrap rounded-full px-1 py-2 text-center text-[0.66rem] font-black uppercase leading-none tracking-normal transition active:scale-95 min-[400px]:text-[0.72rem] sm:flex-none sm:px-4 sm:text-[0.82rem] sm:tracking-[0.06em] ${
-                  active
-                    ? "bg-[#0D2B1D] text-white shadow-md shadow-emerald-900/20"
-                    : "bg-white text-[#0D2B1D] shadow-sm ring-1 ring-emerald-900/10"
-                }`}
-              >
-                {link.href === "/contact" ? (
-                  <>
-                    Contact<span className="hidden sm:inline"> Us</span>
-                  </>
-                ) : (
-                  link.label
-                )}
-              </Link>
-            );
-          })}
+        <div className="mx-auto w-full px-[2%] py-2">
+          <div className="grid w-full grid-cols-5 gap-[1.5%]">
+            {navLinks.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative flex w-full items-center justify-center whitespace-nowrap rounded-full px-[2%] py-2.5 text-center text-[0.62rem] font-black uppercase leading-none tracking-[0.01em] transition active:scale-95 min-[380px]:text-[0.68rem] ${
+                    active
+                      ? "bg-[#0D2B1D] text-white shadow-md shadow-emerald-900/25"
+                      : "bg-white/90 text-[#0D2B1D] ring-1 ring-emerald-900/10"
+                  }`}
+                >
+                  {link.shortLabel}
+                  {active && (
+                    <span className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-amber-400" />
+                  )}
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </header>

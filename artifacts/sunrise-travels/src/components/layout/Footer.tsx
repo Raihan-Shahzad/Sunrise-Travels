@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Link } from "wouter";
-import { Phone, Mail, MapPin, Facebook, Instagram, Twitter, Clock, Star } from "lucide-react";
+import { Phone, Mail, MapPin, Clock, Star } from "lucide-react";
 import { PHONE, PHONE_INTL, EMAIL, WHATSAPP_NUMBER, GOOGLE_REVIEWS_URL } from "@/lib/site-config";
 import { getNextHajj } from "@/lib/hijri";
 
@@ -20,85 +20,65 @@ export default function Footer() {
   return (
     <footer className="mt-auto bg-[#071B17] py-12 text-emerald-50/70 md:py-16">
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:gap-x-10 lg:grid-cols-[1.1fr_1.1fr_0.95fr_1.2fr] lg:gap-x-12">
+        <div className="grid gap-y-10 md:grid-cols-2 md:gap-x-10 lg:grid-cols-[1.5fr_0.8fr_1fr] lg:gap-x-14">
 
-          {/* Brand */}
-          <div className="col-span-2 space-y-5 md:col-span-1">
-            <Link href="/" aria-label="Sunrise Travels home" className="inline-flex items-center">
-              <img
-                src="/logo.png"
-                alt="Sunrise Travels Centre Ltd"
-                className="h-20 w-auto object-contain"
-              />
-            </Link>
-
-            <p className="max-w-xs text-sm leading-relaxed text-emerald-50/60">
-              Your trusted partner for worldwide flights and Hajj and Umrah packages, from our office in Luton.
-            </p>
-
-            <div className="flex gap-3 pt-1">
-              <a href="#" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-accent hover:text-primary" aria-label="Facebook">
-                <Facebook className="h-4 w-4" />
-              </a>
-              <a href="#" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-accent hover:text-primary" aria-label="Instagram">
-                <Instagram className="h-4 w-4" />
-              </a>
-              <a href="#" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors hover:bg-accent hover:text-primary" aria-label="Twitter">
-                <Twitter className="h-4 w-4" />
-              </a>
-            </div>
-          </div>
-
-          {/* Contact & Hours */}
-          <div className="col-span-2 space-y-5 md:col-span-1">
+          {/* Contact & Quick Links */}
+          <div className="space-y-5 md:col-span-2 lg:col-span-1">
             <h4 className="font-heading text-lg font-semibold text-white">Contact Us</h4>
-            <div className="space-y-4 text-sm">
-              <a href={`tel:${PHONE_INTL}`} className="flex items-start gap-3 transition hover:text-amber-300">
-                <Phone className="h-5 w-5 shrink-0 text-accent" />
-                <span className="mt-0.5">{PHONE}</span>
-              </a>
-              <a href={`mailto:${EMAIL}`} className="flex items-start gap-3 transition hover:text-amber-300">
-                <Mail className="h-5 w-5 shrink-0 text-accent" />
-                <span className="mt-0.5">{EMAIL}</span>
-              </a>
-              <div className="flex items-start gap-3">
-                <MapPin className="h-5 w-5 shrink-0 text-accent" />
-                <span className="mt-0.5">211A Dunstable Road,<br />Luton, LU1 1DD<br />United Kingdom</span>
+            <div className="grid gap-6 sm:grid-cols-2">
+              <div className="space-y-4 text-sm">
+                <a href={`tel:${PHONE_INTL}`} className="flex items-start gap-3 transition hover:text-amber-300">
+                  <Phone className="h-5 w-5 shrink-0 text-accent" />
+                  <span className="mt-0.5">{PHONE}</span>
+                </a>
+                <a href={`mailto:${EMAIL}`} className="flex items-start gap-3 transition hover:text-amber-300">
+                  <Mail className="h-5 w-5 shrink-0 text-accent" />
+                  <span className="mt-0.5 break-all">{EMAIL}</span>
+                </a>
+                <div className="flex items-start gap-3">
+                  <MapPin className="h-5 w-5 shrink-0 text-accent" />
+                  <span className="mt-0.5">211A Dunstable Road,<br />Luton, LU1 1DD<br />United Kingdom</span>
+                </div>
               </div>
-              <div className="flex items-start gap-3 pt-2">
-                <Clock className="h-5 w-5 shrink-0 text-accent" />
-                <span className="mt-0.5 text-emerald-50/50">
-                  Mon-Fri: 10:00 - 18:00<br />
-                  Sat: 10:00 - 14:00<br />
-                  Sun: Closed
-                </span>
+              <div className="space-y-3 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-50/40">
+                  Quick Links
+                </p>
+                <nav className="grid gap-2.5">
+                  <Link href="/" className="transition-colors hover:text-amber-300">Home</Link>
+                  <Link href="/flights" className="transition-colors hover:text-amber-300">Flights</Link>
+                  <Link href="/umrah" className="transition-colors hover:text-amber-300">Umrah</Link>
+                  <Link href="/hajj" className="transition-colors hover:text-amber-300">Hajj {hajjYear}</Link>
+                  <Link href="/contact" className="transition-colors hover:text-amber-300">Contact Us</Link>
+                </nav>
+                <a
+                  href={GOOGLE_REVIEWS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-300/20"
+                >
+                  <Star className="h-4 w-4 fill-current" />
+                  Leave a Google review
+                </a>
               </div>
             </div>
           </div>
 
-          {/* Quick Links */}
-          <div className="col-span-2 space-y-5 sm:col-span-1">
-            <h4 className="font-heading text-lg font-semibold text-white">Quick Links</h4>
-            <nav className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-1">
-              <Link href="/" className="transition-colors hover:text-amber-300">Home</Link>
-              <Link href="/flights" className="transition-colors hover:text-amber-300">Flights</Link>
-              <Link href="/umrah" className="transition-colors hover:text-amber-300">Umrah</Link>
-              <Link href="/hajj" className="transition-colors hover:text-amber-300">Hajj {hajjYear}</Link>
-              <Link href="/contact" className="transition-colors hover:text-amber-300">Contact Us</Link>
-            </nav>
-            <a
-              href={GOOGLE_REVIEWS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-amber-300/30 bg-amber-300/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-300/20"
-            >
-              <Star className="h-4 w-4 fill-current" />
-              Leave a Google review
-            </a>
+          {/* Opening Hours */}
+          <div className="space-y-5">
+            <h4 className="flex items-center gap-2 font-heading text-lg font-semibold text-white">
+              <Clock className="h-4 w-4 shrink-0 text-accent" />
+              Opening Hours
+            </h4>
+            <div className="space-y-2.5 text-sm text-emerald-50/60">
+              <p className="flex justify-between gap-4"><span>Mon – Fri</span><span>10:00 – 18:00</span></p>
+              <p className="flex justify-between gap-4"><span>Saturday</span><span>10:00 – 14:00</span></p>
+              <p className="flex justify-between gap-4"><span>Sunday</span><span>Closed</span></p>
+            </div>
           </div>
 
           {/* Newsletter */}
-          <div className="col-span-2 space-y-5 sm:col-span-1">
+          <div className="space-y-5">
             <h4 className="font-heading text-lg font-semibold text-white">Newsletter</h4>
             <p className="text-sm text-emerald-50/60">Subscribe for the latest travel deals, Hajj/Umrah updates, and news.</p>
             <form className="flex flex-col gap-2" onSubmit={handleNewsletterSubmit}>
