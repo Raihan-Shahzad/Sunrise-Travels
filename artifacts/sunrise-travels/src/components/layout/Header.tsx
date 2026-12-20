@@ -2,7 +2,7 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Phone, MessageCircle, MapPin, Mail } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PHONE, PHONE_INTL, WHATSAPP_NUMBER, EMAIL } from "@/lib/site-config";
 import { getNextHajj } from "@/lib/hijri";
 
@@ -20,22 +20,61 @@ export default function Header() {
   ];
   const isActive = (href: string) => (href === "/" ? location === "/" : location.startsWith(href));
 
+  const tabsRef = useRef<HTMLElement>(null);
+  const [hideOffset, setHideOffset] = useState(0);
+
+  // Measure how far the header must slide up so only the tab row stays visible (mobile/tablet only)
   useEffect(() => {
-    let lastY = window.scrollY;
-    const handleScroll = () => {
-      const y = window.scrollY;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const measure = () => setHideOffset(desktop.matches ? 0 : tabsRef.current?.offsetTop ?? 0);
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (tabsRef.current?.parentElement) ro.observe(tabsRef.current.parentElement);
+    desktop.addEventListener("change", measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      desktop.removeEventListener("change", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  // Hide on scroll down, show on scroll up. Uses a transform (not height changes),
+  // so the page never jumps and the scroll position can't feed back into a shake loop.
+  useEffect(() => {
+    let lastY = Math.max(0, window.scrollY);
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const maxY = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.min(Math.max(0, window.scrollY), Math.max(0, maxY)); // ignore iOS bounce
       setIsScrolled(y > 20);
-      if (Math.abs(y - lastY) < 6) return;
-      setIsTopRowHidden(y > lastY && y > 72);
+      if (y <= 80) {
+        setIsTopRowHidden(false);
+        lastY = y;
+        return;
+      }
+      const delta = y - lastY;
+      if (Math.abs(delta) < 10) return;
+      setIsTopRowHidden(delta > 0);
       lastY = y;
+    };
+    const handleScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const slideUp = isTopRowHidden && hideOffset > 0;
+
   return (
     <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
+      style={{ transform: slideUp ? `translateY(-${hideOffset}px)` : "translateY(0)" }}
+      className={`sticky top-0 z-50 w-full will-change-transform transition-[transform,background-color,box-shadow] duration-300 ease-out ${
         isScrolled
           ? "border-b border-slate-200/70 bg-white/95 shadow-md backdrop-blur-sm"
           : "border-b border-slate-200/70 bg-white"
@@ -61,14 +100,8 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Main Nav — logo + actions collapse on mobile when scrolling down */}
-      <div
-        className={`container mx-auto flex items-center justify-between gap-3 overflow-hidden px-4 transition-all duration-300 lg:py-4 ${
-          isTopRowHidden
-            ? "max-h-0 py-0 opacity-0 lg:max-h-none lg:py-4 lg:opacity-100"
-            : "max-h-32 py-3 opacity-100"
-        }`}
-      >
+      {/* Main Nav — on mobile the whole header slides up when scrolling down, leaving only the tab row */}
+      <div className="container mx-auto flex items-center justify-between gap-3 px-4 py-3 lg:py-4">
         <Link href="/" aria-label="Go to home page" className="flex shrink-0 items-center">
           <img
             src="/logo.png"
@@ -143,7 +176,7 @@ export default function Header() {
       </div>
 
       {/* Mobile tab links — five equal columns, always fits the screen */}
-      <nav className="border-t border-emerald-900/15 bg-emerald-100/90 lg:hidden">
+      <nav ref={tabsRef} className="border-t border-emerald-900/15 bg-emerald-100/90 lg:hidden">
         <div className="mx-auto w-full px-[2%] py-2">
           <div className="grid w-full grid-cols-5 gap-[1.5%]">
             {navLinks.map((link) => {
