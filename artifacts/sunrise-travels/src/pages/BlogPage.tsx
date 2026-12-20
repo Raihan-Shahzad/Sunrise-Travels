@@ -15,15 +15,6 @@ const posts = [
     image: `${ASSET_BASE}images/makkah-kaaba.jpg`,
   },
   {
-    id: 2,
-    slug: "latest-nicop-renewal-guidelines",
-    title: "Latest Guidelines for NICOP Renewal from the UK",
-    excerpt: "NADRA has recently updated some procedures for Overseas Pakistanis. Read our guide on what documents are currently required for a smooth renewal process.",
-    date: "April 28, 2024",
-    category: "NADRA Assistance",
-    image: `${ASSET_BASE}images/pakistan-flag.jpg`,
-  },
-  {
     id: 3,
     slug: "top-5-family-destinations-pakistan",
     title: "Top 5 Family Destinations to Visit in Pakistan",
@@ -31,15 +22,6 @@ const posts = [
     date: "April 10, 2024",
     category: "Travel Guides",
     image: `${ASSET_BASE}images/destinations/pakistan.jpg`,
-  },
-  {
-    id: 4,
-    slug: "understanding-umrah-evisa",
-    title: "Understanding the New Saudi Umrah E-Visa System",
-    excerpt: "The Saudi government has made obtaining an Umrah visa easier than ever. Here is a step-by-step breakdown of how the new e-Visa system works.",
-    date: "March 22, 2024",
-    category: "Hajj & Umrah",
-    image: `${ASSET_BASE}images/madinah-masjid-nabawi.jpg`,
   }
 ];
 
@@ -49,7 +31,7 @@ export default function BlogPage() {
       <PageHero
         eyebrow="Travel Journal"
         title="Travel Blog & News"
-        subtitle="Stay updated with the latest travel tips, destination guides, and essential visa/NADRA updates."
+        subtitle="Stay updated with the latest travel tips and destination guides."
         image="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=2000&auto=format&fit=crop"
       />
 
