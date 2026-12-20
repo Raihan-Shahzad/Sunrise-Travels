@@ -28,7 +28,7 @@ const sections: LegalSection[] = [
         <ul>
           <li><strong>Contact details</strong> – your name, phone number, email address and postal address.</li>
           <li><strong>Enquiry details</strong> – travel dates, destinations, number of travellers and package preferences you share with us.</li>
-          <li><strong>Booking and travel details</strong> – passport details, dates of birth, nationality, visa information and emergency contacts, where needed to book flights, Umrah or Hajj.</li>
+          <li><strong>Booking and travel details</strong> – dates of birth, nationality and emergency contacts, where needed to book flights, Umrah or Hajj.</li>
           <li><strong>Special category data</strong> – such as health or mobility needs, or religious information implied by a Hajj or Umrah booking, only where you give it to us and it is needed for your trip.</li>
           <li><strong>Payment information</strong> – records of payments made to us. We do not store full card details on this website.</li>
           <li><strong>Communications</strong> – messages you send us by phone, WhatsApp, email or in person.</li>
@@ -57,7 +57,6 @@ const sections: LegalSection[] = [
         <ul>
           <li>Reply to your enquiries and send you quotes.</li>
           <li>Make and manage bookings with airlines, hotels, transport providers and other suppliers.</li>
-          <li>Arrange Umrah and Hajj visas and the documents you need.</li>
           <li>Contact you about your booking, including changes, delays or important travel updates.</li>
           <li>Send you offers and news, where you have agreed to receive them.</li>
           <li>Meet our legal, accounting and regulatory obligations.</li>
@@ -85,7 +84,7 @@ const sections: LegalSection[] = [
         <p>We never sell your personal data. We only share it where needed, with:</p>
         <ul>
           <li>Airlines, hotels, ground transport and tour providers that deliver your trip.</li>
-          <li>Visa and government authorities, including the authorities of the Kingdom of Saudi Arabia for Umrah and Hajj.</li>
+          <li>Government authorities, including the authorities of the Kingdom of Saudi Arabia for Umrah and Hajj.</li>
           <li>Payment providers, insurers and our professional advisers.</li>
           <li>Service providers that host our website and messaging tools, such as WhatsApp (Meta).</li>
           <li>Regulators, law enforcement or courts where the law requires it.</li>
@@ -153,8 +152,8 @@ const sections: LegalSection[] = [
     body: (
       <p>
         We use appropriate technical and organisational measures to protect your information, and only staff who need it
-        can access it. No method of sending information over the internet is fully secure, so please avoid sending passport
-        or payment details through open messages unless we ask you to.
+        can access it. No method of sending information over the internet is fully secure, so please avoid sending payment
+        details through open messages unless we ask you to.
       </p>
     ),
   },
