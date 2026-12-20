@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Phone, MessageCircle, Star, Shield, Heart, Clock, Plane, Bus, FileText, MapPin, Users, ChevronRight, CalendarDays } from "lucide-react";
+import { Check, Phone, MessageCircle, Star, Shield, Heart, Clock, Plane, Bus, MapPin, Users, ChevronRight, CalendarDays } from "lucide-react";
 import { PHONE_INTL, WHATSAPP_NUMBER } from "@/lib/site-config";
 import { Link } from "wouter";
 import { getCurrentHijri } from "@/lib/hijri";
@@ -80,7 +80,6 @@ function usePublishedPackages() {
 
 const included = [
   { icon: Plane, label: "Return Flights", sub: "From UK airports" },
-  { icon: FileText, label: "Umrah Visa", sub: "Fast processing" },
   { icon: Bus, label: "All Transfers", sub: "Airport & intercity" },
   { icon: MapPin, label: "Ziyarah Tour", sub: "Holy sites visits" },
   { icon: Users, label: "Group Leader", sub: "Experienced scholar" },
