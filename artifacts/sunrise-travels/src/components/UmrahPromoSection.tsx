@@ -47,10 +47,10 @@ export default function UmrahPromoSection() {
               <span className="text-amber-400">Allah's Sacred House</span>
             </h2>
             <p className="text-emerald-100 text-lg leading-relaxed mb-8 max-w-lg">
-              Let Sunrise Travels take care of every detail — flights, hotels, visas, and guided ziyarah — so you can focus purely on your worship and spiritual growth.
+              Let Sunrise Travels take care of every detail — flights, hotels, transport, and guided ziyarah — so you can focus purely on your worship and spiritual growth.
             </p>
             <Link
-              href="/umrah"
+              href="/umrah#packages"
               className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-[#0D2B1D] font-bold px-8 py-4 rounded-xl transition-all shadow-lg text-base"
             >
               View Packages <ChevronRight className="w-5 h-5" />
