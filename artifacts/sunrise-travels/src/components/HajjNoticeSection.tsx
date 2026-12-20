@@ -21,7 +21,7 @@ export default function HajjNoticeSection() {
               Hajj {hajj.gregorianYear} / {hajj.hijriYear}H
             </h2>
             <p className="text-emerald-200 text-lg leading-relaxed mb-3">
-              We offer complete <strong className="text-white">Hajj packages</strong> for individuals, couples, and groups — including flights, accommodation near the Haram, all ground transport, and visa processing.
+              We offer complete <strong className="text-white">Hajj packages</strong> for individuals, couples, and groups — including flights, accommodation near the Haram, and all ground transport.
             </p>
             <p className="text-emerald-300 text-base leading-relaxed">
               Due to the complexity of Hajj arrangements and limited government quota allocations, we handle all Hajj bookings <strong className="text-amber-400">exclusively in person at our Luton office</strong>. Our experienced team will walk you through every step.
