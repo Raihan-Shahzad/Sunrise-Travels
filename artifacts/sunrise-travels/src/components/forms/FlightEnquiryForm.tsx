@@ -190,14 +190,13 @@
     );
   }
 
-  function DateField({ id, label, value, min, error, onChange, onBlur, placeholder }: {
+  function DateField({ id, label, value, min, error, onChange, placeholder }: {
     id?: string;
     label: string;
     value: string;
     min?: string;
     error?: string;
     onChange: (value: string) => void;
-    onBlur?: () => void;
     placeholder: string;
   }) {
     const [open, setOpen] = useState(false);
@@ -328,7 +327,6 @@
                     type="button"
                     disabled={disabled}
                     onClick={() => {
-                      onBlur?.();
                       onChange(dateKey);
                       setOpen(false);
                     }}
@@ -563,7 +561,7 @@
 
     return (
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden">
-        <div className="bg-primary px-6 py-5">
+        <div className="bg-primary px-5 py-5 sm:px-6">
           <div className="flex items-center gap-3 mb-1">
             <Plane className="w-5 h-5 text-white" />
             <h3 className="font-heading text-lg font-bold text-white">Request a Flight Quote</h3>
@@ -571,14 +569,14 @@
           <p className="text-primary-100 text-sm">Free · No obligation · Opens WhatsApp with your quote details ready</p>
         </div>
 
-        <div className="px-6 pt-5 pb-2">
-          <div className="flex flex-wrap bg-slate-100 rounded-xl p-1 gap-1">
+        <div className="px-4 pt-5 pb-2 sm:px-6">
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
             {(["return", "oneway", "multicity"] as TripType[]).map((t) => (
               <button
                 key={t} type="button"
                 onClick={() => { setTripType(t); setErrors({}); }}
                 className={cn(
-                  "px-3 py-2 rounded-lg text-sm font-semibold transition-all",
+                  "whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-all sm:text-sm",
                   tripType === t ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-700"
                 )}
               >
@@ -588,7 +586,7 @@
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="px-6 pb-6 pt-4 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="px-4 pb-6 pt-4 space-y-4 sm:px-6">
           {tripType === "multicity" ? (
             <div className="space-y-3">
               {multiCityLegs.map((leg, index) => {
@@ -603,7 +601,7 @@
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
                         <FieldLabel required htmlFor={`multi-city-${index}-from`}>From</FieldLabel>
                         <AirportCombobox id={`multi-city-${index}-from`} icon={PlaneTakeoff} placeholder="Search airport or code" value={leg.from} onChange={(v) => updateMultiCityLeg(index, "from", v)} error={legErrors?.from} required />
@@ -635,7 +633,7 @@
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <FieldLabel required htmlFor="flight-from">From</FieldLabel>
                   <AirportCombobox id="flight-from" icon={PlaneTakeoff} placeholder="Search airport or code" value={fields.from} onChange={(v) => setField("from", v)} onBlur={() => touchField("from")} error={touched.has("from") ? errors.from : undefined} required />
@@ -646,7 +644,7 @@
                 </div>
               </div>
 
-              <div className={cn("grid gap-3", tripType === "return" ? "grid-cols-2" : "grid-cols-1")}>
+              <div className={cn("grid gap-3", tripType === "return" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1")}>
                 <div>
                   <DateField
                     id="flight-departure-date"
@@ -655,7 +653,6 @@
                     min={today}
                     value={fields.depart}
                     onChange={(v) => setField("depart", v)}
-                    onBlur={() => touchField("depart")}
                     error={touched.has("depart") ? errors.depart : undefined}
                   />
                 </div>
@@ -668,7 +665,6 @@
                       min={fields.depart || today}
                       value={fields.returnDate}
                       onChange={(v) => setField("returnDate", v)}
-                      onBlur={() => touchField("returnDate")}
                       error={touched.has("returnDate") ? errors.returnDate : undefined}
                     />
                   </div>
