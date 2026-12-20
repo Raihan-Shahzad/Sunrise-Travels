@@ -73,6 +73,9 @@ export default function Header() {
 
   return (
     <header
+      data-site-header
+      data-hide-offset={hideOffset}
+      data-top-hidden={slideUp ? "true" : "false"}
       style={{ transform: slideUp ? `translateY(-${hideOffset}px)` : "translateY(0)" }}
       className={`sticky top-0 z-50 w-full will-change-transform transition-[transform,background-color,box-shadow] duration-300 ease-out ${
         isScrolled
