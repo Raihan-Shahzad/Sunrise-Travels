@@ -25,7 +25,7 @@ const sections: LegalSection[] = [
       <ul>
         <li>A booking is confirmed once we have received your deposit or full payment and issued a confirmation.</li>
         <li>The lead passenger must be 18 or over and is responsible for all payments and for passing on information to the group.</li>
-        <li>Please check your confirmation, tickets and documents as soon as you receive them. Names must match passports exactly. Tell us straight away about any mistakes, as later corrections may cost extra.</li>
+        <li>Please check your confirmation, tickets and documents as soon as you receive them. Names must match your travel documents exactly. Tell us straight away about any mistakes, as later corrections may cost extra.</li>
         <li>Prices and availability on our website are a guide only and are confirmed at the time of booking.</li>
       </ul>
     ),
@@ -49,7 +49,6 @@ const sections: LegalSection[] = [
       <ul>
         <li>Umrah packages include the flights, hotels, transport and Ziyarah shown on your confirmation.</li>
         <li>Hajj bookings are handled in person at our Luton office. Places depend on the quota set by the authorities of the Kingdom of Saudi Arabia and cannot be guaranteed until confirmed.</li>
-        <li>Visas are issued at the sole discretion of the Saudi authorities. We will help you apply, but we cannot be responsible if a visa is refused, delayed or cancelled.</li>
         <li>Rules, fees and requirements set by the Saudi authorities may change at short notice, and we will pass on any changes that affect you.</li>
         <li>Hotel distances from the Haram and room arrangements are given in good faith and may vary slightly.</li>
       </ul>
@@ -83,10 +82,10 @@ const sections: LegalSection[] = [
   },
   {
     id: "documents",
-    title: "Passports, visas and health",
+    title: "Travel documents and health",
     body: (
       <ul>
-        <li>You are responsible for having a valid passport (usually with at least 6 months' validity), visas and any other travel documents needed.</li>
+        <li>You are responsible for having valid travel documents for your trip.</li>
         <li>You are responsible for meeting any vaccination or health requirements, such as the vaccinations required for Umrah and Hajj.</li>
         <li>Please tell us about any medical condition or mobility needs before booking, so we can advise on suitable arrangements.</li>
         <li>We cannot be responsible for costs or losses if you are refused travel or entry because of missing or invalid documents.</li>
