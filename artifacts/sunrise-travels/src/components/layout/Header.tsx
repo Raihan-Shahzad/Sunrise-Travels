@@ -61,7 +61,7 @@ export default function Header() {
           <img
             src="/logo.png"
             alt="Sunrise Travels"
-            className="h-16 w-auto object-contain sm:h-[4.5rem] lg:h-24"
+            className="h-14 w-auto object-contain sm:h-[4.5rem] lg:h-24"
           />
         </Link>
 
@@ -114,50 +114,51 @@ export default function Header() {
           <a
             href={`tel:${PHONE_INTL}`}
             aria-label="Call us"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-900/15 bg-white px-3 text-xs font-bold uppercase tracking-wide text-[#0D2B1D] shadow-sm transition active:scale-95"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-emerald-900/15 bg-white text-[#0D2B1D] shadow-sm transition hover:bg-emerald-50 active:scale-95"
           >
-            <Phone className="h-4 w-4" />
-            <span>Call<span className="hidden min-[400px]:inline"> Us</span></span>
+            <Phone className="h-[18px] w-[18px]" />
           </a>
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}`}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="WhatsApp us"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#25D366] px-3 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-[#20bd5a] active:scale-95"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition hover:bg-[#20bd5a] active:scale-95"
           >
-            <MessageCircle className="h-4 w-4" />
-            <span>WhatsApp</span>
+            <MessageCircle className="h-[18px] w-[18px]" />
           </a>
         </div>
       </div>
 
       {/* Mobile tab links */}
       <nav className="border-t border-emerald-900/15 bg-emerald-100/90 lg:hidden">
-        <div className="container mx-auto flex gap-1 px-2 py-2 sm:justify-center sm:gap-1.5 sm:px-3">
-          {navLinks.map((link) => {
-            const active = isActive(link.href);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex-1 whitespace-nowrap rounded-full px-1 py-2 text-center text-[0.66rem] font-black uppercase leading-none tracking-normal transition active:scale-95 min-[400px]:text-[0.72rem] sm:flex-none sm:px-4 sm:text-[0.82rem] sm:tracking-[0.06em] ${
-                  active
-                    ? "bg-[#0D2B1D] text-white shadow-md shadow-emerald-900/20"
-                    : "bg-white text-[#0D2B1D] shadow-sm ring-1 ring-emerald-900/10"
-                }`}
-              >
-                {link.href === "/contact" ? (
-                  <>
-                    Contact<span className="hidden sm:inline"> Us</span>
-                  </>
-                ) : (
-                  link.label
-                )}
-              </Link>
-            );
-          })}
+        <div className="relative container mx-auto">
+          <div className="flex gap-1.5 overflow-x-auto px-3 py-2 [scrollbar-width:none] sm:justify-center sm:gap-2 [&::-webkit-scrollbar]:hidden">
+            {navLinks.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 text-[0.72rem] font-black uppercase leading-none tracking-[0.06em] transition active:scale-95 sm:px-5 sm:text-[0.78rem] ${
+                    active
+                      ? "bg-[#0D2B1D] text-white shadow-md shadow-emerald-900/25"
+                      : "bg-white/90 text-[#0D2B1D] ring-1 ring-emerald-900/10"
+                  }`}
+                >
+                  {link.label}
+                  {active && (
+                    <span className="absolute inset-x-3 -bottom-px h-[2px] rounded-full bg-amber-400" />
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-emerald-100 to-transparent sm:hidden"
+          />
         </div>
       </nav>
     </header>
