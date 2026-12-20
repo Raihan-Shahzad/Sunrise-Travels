@@ -22,7 +22,7 @@ export default function Footer() {
       <div className="container mx-auto px-4">
         <div className="grid gap-y-10 md:grid-cols-2 md:gap-x-10 lg:grid-cols-[1.5fr_0.8fr_1fr] lg:gap-x-14">
 
-          {/* Contact & Hours */}
+          {/* Contact & Quick Links */}
           <div className="space-y-5 md:col-span-2 lg:col-span-1">
             <h4 className="font-heading text-lg font-semibold text-white">Contact Us</h4>
             <div className="grid gap-6 sm:grid-cols-2">
@@ -41,38 +41,40 @@ export default function Footer() {
                 </div>
               </div>
               <div className="space-y-3 text-sm">
-                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-50/40">
-                  <Clock className="h-3.5 w-3.5 shrink-0 text-accent" />
-                  Opening Hours
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-50/40">
+                  Quick Links
                 </p>
-                <div className="space-y-2 text-emerald-50/50">
-                  <p className="flex justify-between gap-4"><span>Mon – Fri</span><span>10:00 – 18:00</span></p>
-                  <p className="flex justify-between gap-4"><span>Saturday</span><span>10:00 – 14:00</span></p>
-                  <p className="flex justify-between gap-4"><span>Sunday</span><span>Closed</span></p>
-                </div>
+                <nav className="grid gap-2.5">
+                  <Link href="/" className="transition-colors hover:text-amber-300">Home</Link>
+                  <Link href="/flights" className="transition-colors hover:text-amber-300">Flights</Link>
+                  <Link href="/umrah" className="transition-colors hover:text-amber-300">Umrah</Link>
+                  <Link href="/hajj" className="transition-colors hover:text-amber-300">Hajj {hajjYear}</Link>
+                  <Link href="/contact" className="transition-colors hover:text-amber-300">Contact Us</Link>
+                </nav>
+                <a
+                  href={GOOGLE_REVIEWS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-300/20"
+                >
+                  <Star className="h-4 w-4 fill-current" />
+                  Leave a Google review
+                </a>
               </div>
             </div>
           </div>
 
-          {/* Quick Links */}
+          {/* Opening Hours */}
           <div className="space-y-5">
-            <h4 className="font-heading text-lg font-semibold text-white">Quick Links</h4>
-            <nav className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm md:grid-cols-1">
-              <Link href="/" className="transition-colors hover:text-amber-300">Home</Link>
-              <Link href="/flights" className="transition-colors hover:text-amber-300">Flights</Link>
-              <Link href="/umrah" className="transition-colors hover:text-amber-300">Umrah</Link>
-              <Link href="/hajj" className="transition-colors hover:text-amber-300">Hajj {hajjYear}</Link>
-              <Link href="/contact" className="transition-colors hover:text-amber-300">Contact Us</Link>
-            </nav>
-            <a
-              href={GOOGLE_REVIEWS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-amber-300/30 bg-amber-300/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-300/20"
-            >
-              <Star className="h-4 w-4 fill-current" />
-              Leave a Google review
-            </a>
+            <h4 className="flex items-center gap-2 font-heading text-lg font-semibold text-white">
+              <Clock className="h-4 w-4 shrink-0 text-accent" />
+              Opening Hours
+            </h4>
+            <div className="space-y-2.5 text-sm text-emerald-50/60">
+              <p className="flex justify-between gap-4"><span>Mon – Fri</span><span>10:00 – 18:00</span></p>
+              <p className="flex justify-between gap-4"><span>Saturday</span><span>10:00 – 14:00</span></p>
+              <p className="flex justify-between gap-4"><span>Sunday</span><span>Closed</span></p>
+            </div>
           </div>
 
           {/* Newsletter */}
