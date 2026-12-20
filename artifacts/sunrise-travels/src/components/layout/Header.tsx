@@ -111,7 +111,7 @@ export default function Header() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-1 rounded-full border border-emerald-900/15 bg-emerald-100/90 p-1.5 shadow-inner lg:flex">
+        <nav className="hidden items-center gap-1 rounded-full border border-emerald-900/15 bg-emerald-100/90 p-1.5 shadow-inner lg:flex xl:p-2 2xl:gap-1.5">
           {navLinks.map((link) => {
             const active = isActive(link.href);
             return (
@@ -119,7 +119,7 @@ export default function Header() {
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative whitespace-nowrap rounded-full px-3 py-2 text-[0.74rem] font-extrabold uppercase tracking-[0.1em] xl:px-4 xl:text-[0.8rem] xl:tracking-[0.12em] transition-all duration-200 ${
+                className={`relative whitespace-nowrap rounded-full px-3.5 py-2.5 text-[0.8rem] font-extrabold uppercase tracking-[0.1em] xl:px-4 xl:py-3 xl:text-[0.86rem] 2xl:px-5 2xl:text-[0.9rem] xl:tracking-[0.12em] transition-all duration-200 ${
                   active
                     ? "bg-[#0D2B1D] text-white shadow-md shadow-emerald-900/20"
                     : "group hover:scale-110 hover:bg-white hover:shadow-sm"
@@ -132,23 +132,23 @@ export default function Header() {
                     {link.label}
                   </span>
                 )}
-                {active && <span className="absolute -bottom-0.5 left-1/2 h-1 w-6 -translate-x-1/2 rounded-full bg-amber-400" />}
+                {active && <span className="absolute -bottom-0.5 left-1/2 h-1 w-7 -translate-x-1/2 rounded-full bg-amber-400" />}
               </Link>
             );
           })}
         </nav>
 
         {/* Desktop CTAs */}
-        <div className="hidden items-center gap-3 lg:flex">
-          <Button asChild variant="outline" className="hidden xl:inline-flex border-primary/25 font-semibold text-primary hover:bg-primary/5">
+        <div className="hidden items-center gap-2.5 lg:flex 2xl:gap-3">
+          <Button asChild variant="outline" className="hidden h-12 rounded-full border-primary/25 px-5 text-[0.95rem] font-bold text-primary hover:bg-primary/5 xl:inline-flex">
             <a href={`tel:${PHONE_INTL}`}>
-              <Phone className="mr-2 h-4 w-4" />
+              <Phone className="mr-2 h-5 w-5" />
               {PHONE}
             </a>
           </Button>
-          <Button asChild className="bg-[#25D366] font-semibold text-white shadow-sm hover:bg-[#20bd5a]">
+          <Button asChild className="h-11 rounded-full bg-[#25D366] px-5 text-[0.95rem] font-bold text-white shadow-md hover:bg-[#20bd5a] xl:h-12">
             <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">
-              <MessageCircle className="mr-2 h-4 w-4" />
+              <MessageCircle className="mr-2 h-5 w-5" />
               WhatsApp Us
             </a>
           </Button>
