@@ -130,7 +130,7 @@ export default function UmrahPage() {
               <span className="text-amber-400">with Confidence</span>
             </h1>
             <p className="text-lg text-emerald-100 mb-8 max-w-2xl mx-auto leading-relaxed">
-              Alhamdulillah — let us handle every detail of your pilgrimage so you can focus entirely on your worship. Trusted by thousands of UK Muslims since 2003.
+              Alhamdulillah — let us handle every detail of your pilgrimage so you can focus entirely on your worship. Trusted by thousands of UK Muslims.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <a
