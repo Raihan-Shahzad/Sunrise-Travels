@@ -21,7 +21,7 @@ export default function Footer() {
   }
 
   return (
-    <footer className="mt-auto bg-[#071B17] py-12 text-emerald-50/70 md:py-16">
+    <footer className="mt-auto bg-[#071B17] pb-28 pt-12 text-emerald-50/70 md:py-16">
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-1 gap-y-10 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-[1.15fr_0.8fr_1fr_1.2fr] lg:gap-x-12">
 
@@ -118,8 +118,8 @@ export default function Footer() {
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-8 text-center text-sm text-emerald-50/40 md:flex-row md:text-left">
           <p>© {new Date().getFullYear()} Sunrise Travels Centre Ltd. All rights reserved.</p>
           <div className="flex gap-4">
-            <a href="#" className="transition-colors hover:text-amber-300">Privacy Policy</a>
-            <a href="#" className="transition-colors hover:text-amber-300">Terms of Service</a>
+            <Link href="/privacy" className="transition-colors hover:text-amber-300">Privacy Policy</Link>
+            <Link href="/terms" className="transition-colors hover:text-amber-300">Terms &amp; Conditions</Link>
           </div>
         </div>
       </div>
