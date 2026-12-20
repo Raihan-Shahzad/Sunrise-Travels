@@ -11,6 +11,8 @@ import FlightsPage from "@/pages/FlightsPage";
 import UmrahPage from "@/pages/HajjUmrahPage";
 import HajjPage from "@/pages/HajjPage";
 import AdminPage from "@/pages/AdminPage";
+import PrivacyPolicyPage from "@/pages/PrivacyPolicyPage";
+import TermsPage from "@/pages/TermsPage";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -26,6 +28,8 @@ function SiteLayout() {
           <Route path="/umrah" component={UmrahPage} />
           <Route path="/hajj" component={HajjPage} />
           <Route path="/contact" component={ContactPage} />
+          <Route path="/privacy" component={PrivacyPolicyPage} />
+          <Route path="/terms" component={TermsPage} />
           <Route component={NotFound} />
         </Switch>
       </main>
