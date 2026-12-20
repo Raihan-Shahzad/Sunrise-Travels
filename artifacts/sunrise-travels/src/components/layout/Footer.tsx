@@ -23,30 +23,7 @@ export default function Footer() {
   return (
     <footer className="mt-auto bg-[#071B17] pb-28 pt-12 text-emerald-50/70 md:py-16">
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 gap-y-10 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-[1.15fr_0.8fr_1fr_1.2fr] lg:gap-x-12">
-
-          {/* Contact */}
-          <div>
-            <h4 className={headingClass}>Contact Us</h4>
-            <ul className="space-y-3.5 text-sm">
-              <li>
-                <a href={`tel:${PHONE_INTL}`} className="flex items-start gap-3 transition-colors hover:text-amber-300">
-                  <Phone className="h-[18px] w-[18px] shrink-0 text-accent" />
-                  <span>{PHONE}</span>
-                </a>
-              </li>
-              <li>
-                <a href={`mailto:${EMAIL}`} className="flex items-start gap-3 transition-colors hover:text-amber-300">
-                  <Mail className="h-[18px] w-[18px] shrink-0 text-accent" />
-                  <span className="break-all">{EMAIL}</span>
-                </a>
-              </li>
-              <li className="flex items-start gap-3">
-                <MapPin className="h-[18px] w-[18px] shrink-0 text-accent" />
-                <span>211A Dunstable Road,<br />Luton, LU1 1DD<br />United Kingdom</span>
-              </li>
-            </ul>
-          </div>
+        <div className="grid grid-cols-1 gap-y-10 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-[0.8fr_1fr_1.15fr_1.2fr] lg:gap-x-12">
 
           {/* Quick Links */}
           <div>
@@ -87,6 +64,29 @@ export default function Footer() {
               <Star className="h-4 w-4 fill-current" />
               Leave a Google review
             </a>
+          </div>
+
+          {/* Contact */}
+          <div>
+            <h4 className={headingClass}>Contact Us</h4>
+            <ul className="space-y-3.5 text-sm">
+              <li>
+                <a href={`tel:${PHONE_INTL}`} className="flex items-start gap-3 transition-colors hover:text-amber-300">
+                  <Phone className="h-[18px] w-[18px] shrink-0 text-accent" />
+                  <span>{PHONE}</span>
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${EMAIL}`} className="flex items-start gap-3 transition-colors hover:text-amber-300">
+                  <Mail className="h-[18px] w-[18px] shrink-0 text-accent" />
+                  <span className="break-all">{EMAIL}</span>
+                </a>
+              </li>
+              <li className="flex items-start gap-3">
+                <MapPin className="h-[18px] w-[18px] shrink-0 text-accent" />
+                <span>211A Dunstable Road,<br />Luton, LU1 1DD<br />United Kingdom</span>
+              </li>
+            </ul>
           </div>
 
           {/* Newsletter */}
