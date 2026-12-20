@@ -5,6 +5,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { StickyCTA } from "@/components/layout/StickyCTA";
 import { WhatsAppFloat } from "@/components/layout/WhatsAppFloat";
+import ScrollManager from "@/components/layout/ScrollManager";
 import HomePage from "@/pages/HomePage";
 import ContactPage from "@/pages/ContactPage";
 import FlightsPage from "@/pages/FlightsPage";
@@ -53,6 +54,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+        <ScrollManager />
         <Router />
         <Toaster />
       </WouterRouter>
