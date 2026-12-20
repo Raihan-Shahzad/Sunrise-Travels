@@ -40,7 +40,7 @@ export default function Hero() {
                 ))}
               </div>
               <span className="text-xs font-medium tracking-wide text-white/90 md:text-sm">
-                4.9/5 · Trusted by thousands of UK Muslims
+                4.9/5 · Trusted by thousands of happy travellers
               </span>
             </div>
 
