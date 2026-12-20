@@ -1,4 +1,4 @@
-import { Building2, Bus, FileText, MessageCircle, Plane } from "lucide-react";
+import { Building2, Bus, MessageCircle, Plane } from "lucide-react";
 import { Link } from "wouter";
 
 import HajjNoticeSection from "@/components/HajjNoticeSection";
@@ -23,11 +23,6 @@ const packageDetails = [
     title: "Ground transport",
     description: "Transport coordinated for the different stages of your trip.",
   },
-  {
-    icon: FileText,
-    title: "Visa processing",
-    description: "Support with the Hajj visa process and required documents.",
-  },
 ];
 
 export default function HajjPage() {
@@ -51,7 +46,7 @@ export default function HajjPage() {
             Hajj {hajj.gregorianYear} packages
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-emerald-50/90">
-            Prepare for your pilgrimage with experienced support for flights, accommodation, transport, and visa arrangements.
+            Prepare for your pilgrimage with experienced support for flights, accommodation, and transport.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a
@@ -88,7 +83,7 @@ export default function HajjPage() {
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-3">
           {packageDetails.map(({ icon: Icon, title, description }) => (
             <article key={title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
@@ -108,7 +103,7 @@ export default function HajjPage() {
             Contact Us
           </Link>
           <Link
-            href="/umrah"
+            href="/umrah#packages"
             className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-7 py-3.5 font-semibold text-slate-700 transition-colors hover:border-primary hover:text-primary"
           >
             Explore Umrah packages
