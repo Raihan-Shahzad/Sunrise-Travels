@@ -64,7 +64,7 @@ export default function Hero() {
                 size="lg"
                 className="h-14 rounded-xl bg-amber-500 px-8 text-base font-bold text-[#0D2B1D] shadow-lg shadow-black/30 transition-colors hover:bg-amber-400"
               >
-                <Link href="/umrah">View Umrah Packages</Link>
+                <Link href="/umrah#packages">View Umrah Packages</Link>
               </Button>
               <Button
                 asChild
