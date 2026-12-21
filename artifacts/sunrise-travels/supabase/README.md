@@ -51,6 +51,16 @@ Agents can see, update and add interactions to their own enquiries only.
   its reference.
 - **Creator identity** is taken from the signed-in session on insert, so it
   cannot be spoofed from the browser.
+- **Automatic assignment**: a manual enquiry created by an agent is assigned to
+  that agent by a trigger, even if the request asks for someone else. Only an
+  administrator can create an enquiry assigned to another agent or left
+  unassigned.
+- **Audit actors** are always the authenticated account that performed the
+  action, never a user ID sent by the browser. An administrator who records an
+  interaction on behalf of a colleague is the recorded actor; the colleague is
+  named in the entry's details.
+- **Follow-ups** are completed by clearing the date, which records the
+  signed-in agent as the one who completed it (`follow_up_completed`).
 - **Interaction authorship**: agents always record themselves; only an
   administrator may record an interaction on behalf of another staff member.
 - **Interactions are append-only**: once saved, a trigger rejects any change to

@@ -197,15 +197,22 @@ export default function NewEnquiryPage() {
 
           <SectionCard title="Assignment" description="Who is dealing with this enquiry?">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Assigned agent" hint={isAdmin ? "Administrators can reassign this later." : "You can assign the enquiry to any existing agent."}>
-                <select className={inputClass} value={values.assigned_agent_id} onChange={event => update("assigned_agent_id", event.target.value)}>
-                  <option value="">Unassigned</option>
-                  {agents.map(member => (
-                    <option key={member.user_id} value={member.user_id}>
-                      {member.full_name}{member.user_id === staff?.user_id ? " (you)" : ""}
-                    </option>
-                  ))}
-                </select>
+              <Field
+                label="Assigned agent"
+                hint={isAdmin ? "Administrators can reassign this later." : "New enquiries are assigned to your account automatically."}
+              >
+                {isAdmin ? (
+                  <select className={inputClass} value={values.assigned_agent_id} onChange={event => update("assigned_agent_id", event.target.value)}>
+                    <option value="">Unassigned</option>
+                    {agents.map(member => (
+                      <option key={member.user_id} value={member.user_id}>
+                        {member.full_name}{member.user_id === staff?.user_id ? " (you)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input className={inputClass} value={staff?.full_name ?? "You"} readOnly disabled />
+                )}
               </Field>
               <Field label="Date received">
                 <input

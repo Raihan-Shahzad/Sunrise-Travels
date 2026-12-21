@@ -20,6 +20,10 @@ function describe(entry: AuditEntry) {
       const to = text("to");
       return to ? `Set to ${formatDateTime(to)}` : "Follow-up cleared";
     }
+    case "follow_up_completed": {
+      const due = text("due_at");
+      return due ? `Completed the follow-up due ${formatDateTime(due)}` : "Follow-up completed";
+    }
     case "customer_details_updated": {
       const fields = Array.isArray(details.fields) ? (details.fields as string[]) : [];
       return fields.length ? `Changed: ${fields.join(", ").replace(/_/g, " ")}` : "";

@@ -202,7 +202,11 @@ export default function EnquiryDetailPage({ params }: { params: { id: string } }
     setBusy(true); setError("");
     try {
       await updateEnquiry(token, enquiry.id, { next_follow_up_at: nextValue });
-      setNotice(nextValue ? "Follow-up scheduled." : "Follow-up cleared.");
+      setNotice(
+        nextValue
+          ? "Follow-up scheduled."
+          : `Follow-up marked complete and recorded against ${staff?.full_name ?? "your account"}.`,
+      );
       await load();
     } catch (e) {
       setError(errorMessage(e, "Could not update the follow-up."));
@@ -537,12 +541,13 @@ export default function EnquiryDetailPage({ params }: { params: { id: string } }
                   disabled={busy}
                   className={secondaryButtonClass}
                 >
-                  Clear
+                  Mark complete
                 </button>
               )}
             </div>
             <p className="mt-2 text-[11px] leading-5 text-slate-500">
-              The follow-up also appears on the enquiry dashboard and is recorded in the audit trail.
+              Completing a follow-up records it in the audit trail against your signed-in account
+              {staff?.full_name ? ` (${staff.full_name})` : ""}. It also appears on the enquiry dashboard.
             </p>
           </SectionCard>
         </aside>

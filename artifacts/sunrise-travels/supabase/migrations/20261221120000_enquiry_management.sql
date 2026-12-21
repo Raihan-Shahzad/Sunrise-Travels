@@ -255,6 +255,13 @@ begin
     new.created_by := null;
   end if;
 
+  -- A manual enquiry belongs to the agent who created it. Only an
+  -- administrator may start an enquiry assigned to someone else, or leave it
+  -- unassigned for later.
+  if auth.uid() is not null and not public.is_admin() then
+    new.assigned_agent_id := auth.uid();
+  end if;
+
   new.last_interaction_at := coalesce(new.last_interaction_at, new.date_received, now());
   new.updated_at := now();
   return new;
@@ -323,11 +330,21 @@ begin
   end if;
 
   if new.next_follow_up_at is distinct from old.next_follow_up_at then
-    insert into public.enquiry_audit (enquiry_id, action, actor_id, actor_name, details)
-    values (
-      new.id, 'follow_up_set', auth.uid(), public.actor_name(),
-      jsonb_build_object('from', old.next_follow_up_at, 'to', new.next_follow_up_at)
-    );
+    if new.next_follow_up_at is null and old.next_follow_up_at is not null then
+      -- Clearing the follow-up means it was dealt with, so the signed-in agent
+      -- is recorded as the one who completed it.
+      insert into public.enquiry_audit (enquiry_id, action, actor_id, actor_name, details)
+      values (
+        new.id, 'follow_up_completed', auth.uid(), public.actor_name(),
+        jsonb_build_object('due_at', old.next_follow_up_at)
+      );
+    else
+      insert into public.enquiry_audit (enquiry_id, action, actor_id, actor_name, details)
+      values (
+        new.id, 'follow_up_set', auth.uid(), public.actor_name(),
+        jsonb_build_object('from', old.next_follow_up_at, 'to', new.next_follow_up_at)
+      );
+    end if;
   end if;
 
   if new.customer_name is distinct from old.customer_name then v_changed := v_changed || 'name'; end if;
@@ -436,14 +453,20 @@ begin
          next_follow_up_at = coalesce(new.next_follow_up_at, next_follow_up_at)
    where id = new.enquiry_id;
 
+  -- The audit actor is the authenticated account that wrote the record, taken
+  -- from the session. The agent the customer dealt with is kept in the details,
+  -- so recording on behalf of a colleague never attributes the audit entry to
+  -- that colleague.
   insert into public.enquiry_audit (enquiry_id, action, actor_id, actor_name, details)
   values (
-    new.enquiry_id, 'interaction_added', new.agent_id, new.agent_name,
+    new.enquiry_id, 'interaction_added', new.created_by,
+    coalesce(public.staff_name(new.created_by), new.agent_name),
     jsonb_build_object(
       'interaction_no', new.interaction_no,
       'method', new.method,
       'outcome', new.outcome,
-      'quoted_price', new.quoted_price
+      'quoted_price', new.quoted_price,
+      'agent', new.agent_name
     )
   );
 

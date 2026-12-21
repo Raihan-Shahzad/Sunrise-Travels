@@ -148,5 +148,6 @@ export const AUDIT_LABEL: Record<string, string> = {
   reassigned: "Agent reassigned",
   customer_details_updated: "Customer details edited",
   follow_up_set: "Follow-up updated",
+  follow_up_completed: "Follow-up completed",
   interaction_added: "Interaction added",
 };
