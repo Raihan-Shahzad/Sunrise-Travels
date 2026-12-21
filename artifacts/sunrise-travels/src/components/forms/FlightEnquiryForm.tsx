@@ -8,7 +8,7 @@
   import { cn } from "@/lib/utils";
   import { isAirportLabel } from "@/lib/airports";
   import AirportCombobox from "@/components/forms/AirportCombobox";
-  import { WHATSAPP_NUMBER } from "@/lib/site-config";
+  import { saveWebsiteEnquiry, whatsappUrl } from "@/lib/enquiry";
   import {
     CountryPhoneInput,
     DEFAULT_PHONE_COUNTRY,
@@ -482,6 +482,8 @@
     const [errors, setErrors] = useState<Errors>({});
     const [touched, setTouched] = useState<Set<keyof Fields | "passengers">>(new Set());
     const [formState, setFormState] = useState<FormState>("idle");
+    const [sendError, setSendError] = useState("");
+    const [fallbackUrl, setFallbackUrl] = useState("");
 
     const today = localDateKey();
 
@@ -525,7 +527,7 @@
       setErrors(validate(fields, tripType, pax, next, phoneCountry));
     }
 
-    function handleSubmit(e: React.FormEvent) {
+    async function handleSubmit(e: React.FormEvent) {
       e.preventDefault();
       const allKeys = [...Object.keys(EMPTY_FIELDS), "passengers"] as (keyof Fields | "passengers")[];
       setTouched(new Set(allKeys));
@@ -556,7 +558,28 @@
         "",
         "Please share your best available fare. Thank you.",
       ].join("\n");
-      window.location.assign(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`);
+      setSendError("");
+      try {
+        await saveWebsiteEnquiry({
+          customer_name: fields.name,
+          phone: phoneNumber,
+          email: fields.email,
+          enquiry_type: "Flights",
+          departure_location: tripType === "multicity" ? multiCityLegs.map(leg => leg.from).join(" → ") : fields.from,
+          destination: tripType === "multicity" ? multiCityLegs.map(leg => leg.to).join(" → ") : fields.to,
+          departure_date: tripType === "multicity" ? multiCityLegs[0]?.date : fields.depart,
+          return_date: tripType === "return" ? fields.returnDate : undefined,
+          travellers: pax.adults + pax.children + pax.infants,
+          requirements: `${tripType === "return" ? "Return" : tripType === "oneway" ? "One-way" : "Multi-city"} · ${pax.adults} adult(s), ${pax.children} child(ren), ${pax.infants} infant(s)`,
+          initial_message: itinerary,
+        });
+      } catch {
+        setFormState("idle");
+        setFallbackUrl(whatsappUrl(message));
+        setSendError("We could not save your request just now. You can still send it to us on WhatsApp.");
+        return;
+      }
+      window.location.assign(whatsappUrl(message));
     }
 
     return (
@@ -566,7 +589,7 @@
             <Plane className="w-5 h-5 text-white" />
             <h3 className="font-heading text-lg font-bold text-white">Request a Flight Quote</h3>
           </div>
-          <p className="text-primary-100 text-sm">Free · No obligation · Opens WhatsApp with your quote details ready</p>
+          <p className="text-primary-100 text-sm">Free · No obligation · Saved first, then WhatsApp opens with your details ready</p>
         </div>
 
         <div className="px-4 pt-5 pb-2 sm:px-6">
@@ -713,6 +736,17 @@
               <FieldError msg={touched.has("phone") ? errors.phone : undefined} />
             </div>
           </div>
+
+          {sendError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              <p>{sendError}</p>
+              {fallbackUrl && (
+                <a href={fallbackUrl} className="mt-2 inline-block font-semibold underline">
+                  Continue to WhatsApp
+                </a>
+              )}
+            </div>
+          )}
 
           <button
             type="submit"
