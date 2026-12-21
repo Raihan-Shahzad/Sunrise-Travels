@@ -12,6 +12,12 @@ import FlightsPage from "@/pages/FlightsPage";
 import UmrahPage from "@/pages/HajjUmrahPage";
 import HajjPage from "@/pages/HajjPage";
 import AdminPage from "@/pages/AdminPage";
+import EnquiriesPage from "@/pages/admin/EnquiriesPage";
+import NewEnquiryPage from "@/pages/admin/NewEnquiryPage";
+import EnquiryDetailPage from "@/pages/admin/EnquiryDetailPage";
+import PnrConverterPage from "@/pages/admin/PnrConverterPage";
+import AdminShell from "@/admin/AdminShell";
+import { AdminProvider } from "@/admin/AdminProvider";
 import PrivacyPolicyPage from "@/pages/PrivacyPolicyPage";
 import TermsPage from "@/pages/TermsPage";
 import NotFound from "@/pages/not-found";
@@ -44,7 +50,21 @@ function SiteLayout() {
 function Router() {
   return (
     <Switch>
-      <Route path="/admin" component={AdminPage} />
+      <Route path="/admin">
+        {() => <AdminShell><AdminPage /></AdminShell>}
+      </Route>
+      <Route path="/admin/enquiries">
+        {() => <AdminShell><EnquiriesPage /></AdminShell>}
+      </Route>
+      <Route path="/admin/enquiries/new">
+        {() => <AdminShell><NewEnquiryPage /></AdminShell>}
+      </Route>
+      <Route path="/admin/enquiries/:id">
+        {params => <AdminShell><EnquiryDetailPage params={params} /></AdminShell>}
+      </Route>
+      <Route path="/admin/pnr">
+        {() => <AdminShell><PnrConverterPage /></AdminShell>}
+      </Route>
       <Route component={SiteLayout} />
     </Switch>
   );
@@ -55,7 +75,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
         <ScrollManager />
-        <Router />
+        <AdminProvider>
+          <Router />
+        </AdminProvider>
         <Toaster />
       </WouterRouter>
     </QueryClientProvider>

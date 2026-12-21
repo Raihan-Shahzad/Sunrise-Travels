@@ -1,15 +1,14 @@
 import { ChangeEvent, FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "wouter";
 import { DayPicker } from "react-day-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
-  Archive, ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Moon, PlaneLanding, PlaneTakeoff, Check, CircleAlert, Clock, Eye, EyeOff, FileEdit, ImagePlus, LogOut,
-  Package, Pencil, Plus, RefreshCw, Search, ShieldCheck, Star, Trash2, Upload, X,
+  Archive, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Moon, PlaneLanding, PlaneTakeoff, Check, CircleAlert, Clock, Eye, EyeOff, FileEdit, ImagePlus,
+  Package, Pencil, Plus, RefreshCw, Search, Star, Trash2, Upload, X,
 } from "lucide-react";
+import { useAdmin } from "@/admin/AdminProvider";
+import { errorMessage, rest } from "@/admin/api";
+import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase-config";
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-const SESSION_KEY = "sunrise_admin_access_token";
 const IMAGE_BUCKET = "umrah-images";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -46,21 +45,6 @@ const STATUS_BADGE: Record<Status, string> = {
 
 const input = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-800 focus:ring-2 focus:ring-emerald-800/10";
 const label = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600";
-
-async function request(path: string, token: string, init: RequestInit = {}) {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    ...init,
-    headers: {
-      apikey: SUPABASE_KEY!,
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      ...(init.headers || {}),
-    },
-  });
-  const body = await response.text();
-  if (!response.ok) throw new Error(body || `Request failed (${response.status})`);
-  return body ? JSON.parse(body) : null;
-}
 
 async function uploadImage(file: File, token: string): Promise<string> {
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
@@ -130,9 +114,7 @@ function formatPrice(value: number) {
 }
 
 export default function AdminPage() {
-  const [token, setToken] = useState(() => localStorage.getItem(SESSION_KEY) || "");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const { token } = useAdmin();
   const [packages, setPackages] = useState<UmrahPackage[]>([]);
   const [form, setForm] = useState<PackageForm>(blank);
   const [editing, setEditing] = useState<string | null>(null);
@@ -141,7 +123,6 @@ export default function AdminPage() {
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -149,73 +130,20 @@ export default function AdminPage() {
   const [savedImages, setSavedImages] = useState<string[]>([]);
   const [sessionUploads, setSessionUploads] = useState<string[]>([]);
 
-  const signOut = useCallback(() => {
-    localStorage.removeItem(SESSION_KEY);
-    setToken(""); setPackages([]); setPassword("");
-  }, []);
-
   const loadPackages = useCallback(async (accessToken: string) => {
     setBusy(true);
     try {
-      const rows = await request("umrah_packages?select=*&order=created_at.desc", accessToken);
-      setPackages(rows as UmrahPackage[]);
+      const rows = await rest<UmrahPackage[]>("umrah_packages?select=*&order=created_at.desc", accessToken);
+      setPackages(rows ?? []);
       setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load packages.");
+      setError(errorMessage(e, "Could not load packages."));
     } finally { setBusy(false); }
   }, []);
 
-  const verify = useCallback(async (accessToken: string) => {
-    if (!SUPABASE_URL || !SUPABASE_KEY) { setError("Add the two Supabase environment variables to Cloudflare Pages and redeploy."); setChecking(false); return; }
-    try {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${accessToken}` },
-      });
-      if (!res.ok) throw new Error("Your session has expired. Please sign in again.");
-      const user = await res.json();
-      const admins = await request(`admin_users?user_id=eq.${encodeURIComponent(user.id)}&select=user_id`, accessToken);
-      if (!admins?.length) throw new Error("This account is not authorised as a Sunrise Travels administrator.");
-      setToken(accessToken);
-      await loadPackages(accessToken);
-    } catch (e) {
-      localStorage.removeItem(SESSION_KEY); setToken("");
-      setError(e instanceof Error ? e.message : "Could not verify admin access.");
-    } finally { setChecking(false); }
-  }, [loadPackages]);
-
   useEffect(() => {
-    const saved = localStorage.getItem(SESSION_KEY);
-    if (saved) void verify(saved); else setChecking(false);
-  }, [verify]);
-
-  async function login(e: FormEvent) {
-    e.preventDefault(); setError(""); setBusy(true);
-    if (!SUPABASE_URL || !SUPABASE_KEY) {
-      setError("Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to Cloudflare Pages → Settings → Environment variables, then redeploy.");
-      setBusy(false); return;
-    }
-    try {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-        method: "POST",
-        headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.msg || data.message || "Incorrect email or password.");
-      const accessToken = data.access_token as string;
-      const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${accessToken}` },
-      });
-      const user = await userRes.json();
-      const admins = await request(`admin_users?user_id=eq.${encodeURIComponent(user.id)}&select=user_id`, accessToken);
-      if (!admins?.length) throw new Error("This account is not listed in admin_users.");
-      localStorage.setItem(SESSION_KEY, accessToken);
-      setToken(accessToken); setPassword("");
-      await loadPackages(accessToken);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Sign in failed.");
-    } finally { setBusy(false); }
-  }
+    if (token) void loadPackages(token);
+  }, [token, loadPackages]);
 
   function startNew() { setEditing(null); setForm(blank); setSavedImages([]); setSessionUploads([]); setEditor(true); setError(""); setNotice(""); }
   function startEdit(pkg: UmrahPackage) {
@@ -273,10 +201,10 @@ export default function AdminPage() {
     };
     try {
       if (editing) {
-        await request(`umrah_packages?id=eq.${editing}`, token, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
+        await rest(`umrah_packages?id=eq.${editing}`, token, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
         setNotice("Package updated.");
       } else {
-        await request("umrah_packages", token, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
+        await rest("umrah_packages", token, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
         setNotice("Package created.");
       }
       // Clean up images that are no longer used by this package.
@@ -290,7 +218,7 @@ export default function AdminPage() {
   async function setStatus(pkg: UmrahPackage, status: Status) {
     setBusy(true); setError(""); setNotice("");
     try {
-      await request(`umrah_packages?id=eq.${pkg.id}`, token, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status, updated_at: new Date().toISOString() }) });
+      await rest(`umrah_packages?id=eq.${pkg.id}`, token, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status, updated_at: new Date().toISOString() }) });
       setNotice(`${pkg.title} is now ${status}.`); await loadPackages(token);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not update status."); }
     finally { setBusy(false); }
@@ -299,7 +227,7 @@ export default function AdminPage() {
     if (!window.confirm(`Permanently delete "${pkg.title}"?`)) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await request(`umrah_packages?id=eq.${pkg.id}`, token, { method: "DELETE" });
+      await rest(`umrah_packages?id=eq.${pkg.id}`, token, { method: "DELETE" });
       await deleteImages(pkg.image_urls ?? [], token);
       setNotice("Package and its image deleted."); await loadPackages(token);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not delete package."); }
@@ -311,39 +239,10 @@ export default function AdminPage() {
     (filter === "all" || p.status === filter)
   ), [packages, search, filter]);
 
-  if (checking) return <div className="grid min-h-screen place-items-center bg-[#f7f8f5] text-sm text-slate-500"><RefreshCw className="mr-2 inline h-4 w-4 animate-spin" /> Checking admin access…</div>;
-
-  if (!token) return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f5f7f3] px-4 py-12">
-      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl">
-        <Link href="/" className="mb-8 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-emerald-900"><ArrowLeft className="h-4 w-4" /> Back to website</Link>
-        <div className="mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-950 text-amber-300"><ShieldCheck className="h-7 w-7" /></div>
-        <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-800">Sunrise Travels</p>
-        <h1 className="mt-2 font-heading text-3xl font-semibold">Admin sign in</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">Sign in with your authorised administrator account.</p>
-        {error && <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-        <form onSubmit={login} className="mt-6 space-y-4">
-          <div><label className={label}>Email address</label><input className={input} type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></div>
-          <div><label className={label}>Password</label><input className={input} type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></div>
-          <button disabled={busy} className="w-full rounded-xl bg-emerald-950 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-60">{busy ? "Signing in…" : "Sign in securely"}</button>
-        </form>
-        <p className="mt-6 text-center text-xs text-slate-400">Restricted administrator access</p>
-      </section>
-    </main>
-  );
-
   const image = form.image_urls[0];
 
   return (
-    <div className="min-h-screen bg-[#f6f7f4] text-slate-900">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-[#102c23] text-white lg:flex">
-        <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6"><div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-400 text-emerald-950"><Package className="h-5 w-5" /></div><div><p className="font-heading text-lg font-semibold">Sunrise Travels</p><p className="text-[10px] uppercase tracking-[.2em] text-emerald-200/70">Admin workspace</p></div></div>
-        <nav className="flex-1 p-4"><p className="px-3 py-4 text-[10px] font-bold uppercase tracking-[.2em] text-emerald-200/50">Workspace</p><div className="flex items-center gap-3 rounded-xl bg-white/10 px-3 py-3 text-sm"><Package className="h-4 w-4 text-amber-300" /> Umrah packages</div><Link href="/" className="mt-2 block rounded-xl px-3 py-3 text-sm text-emerald-100/80 hover:bg-white/5">View website</Link></nav>
-        <div className="border-t border-white/10 p-4"><p className="truncate px-3 pb-3 text-xs text-emerald-100/70">{email || "Administrator"}</p><button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-emerald-100/80 hover:bg-white/10"><LogOut className="h-4 w-4" /> Sign out</button></div>
-      </aside>
-      <div className="lg:pl-64">
-        <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8"><div><p className="text-sm font-semibold">Admin workspace</p><p className="text-xs text-slate-500">Umrah package management</p></div><button onClick={signOut} className="flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-red-700"><LogOut className="h-4 w-4" /> Sign out</button></header>
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
+    <div>
           <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-800">Management</p><h1 className="mt-2 font-heading text-3xl font-semibold sm:text-4xl">{editor ? (editing ? "Edit package" : "Add a package") : "Umrah packages"}</h1><p className="mt-2 text-sm text-slate-500">{editor ? "Fill in the details — the preview shows exactly how it will look on the website." : "Create, edit and publish the offers on your website."}</p></div>{!editor && <button onClick={startNew} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-950 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900"><Plus className="h-4 w-4" /> Add package</button>}</div>
           {error && <div className="mb-5 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><CircleAlert className="h-4 w-4 shrink-0" /><span className="break-words">{error}</span><button onClick={() => setError("")} className="ml-auto"><X className="h-4 w-4" /></button></div>}
           {notice && <div className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"><Check className="h-4 w-4" />{notice}<button onClick={() => setNotice("")} className="ml-auto"><X className="h-4 w-4" /></button></div>}
@@ -457,9 +356,6 @@ export default function AdminPage() {
               </section>
             </>
           )}
-          <p className="mt-8 text-center text-xs text-slate-400">Sunrise Travels · Admin workspace</p>
-        </main>
-      </div>
     </div>
   );
 }

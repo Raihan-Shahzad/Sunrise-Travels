@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { WHATSAPP_NUMBER } from "@/lib/site-config";
+import { saveWebsiteEnquiry, whatsappUrl } from "@/lib/enquiry";
 import {
   CountryPhoneInput,
   DEFAULT_PHONE_COUNTRY,
@@ -68,6 +68,9 @@ export default function ContactForm() {
   const [phoneCountry, setPhoneCountry] = useState<CountryCode>(DEFAULT_PHONE_COUNTRY);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [sendError, setSendError] = useState("");
+  const [fallbackUrl, setFallbackUrl] = useState("");
 
   function setField(key: keyof Fields, value: string) {
     const next = { ...fields, [key]: value };
@@ -80,9 +83,10 @@ export default function ContactForm() {
     if (submitted) setErrors(validate(fields, country));
   }
 
-  function handleSubmit(event: React.FormEvent) {
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setSubmitted(true);
+    setSendError("");
     const nextErrors = validate(fields, phoneCountry);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -100,7 +104,25 @@ export default function ContactForm() {
       fields.message.trim(),
     ].join("\n");
 
-    window.location.assign(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`);
+    setSaving(true);
+    setFallbackUrl("");
+    try {
+      await saveWebsiteEnquiry({
+        customer_name: fullName,
+        phone,
+        email: fields.email.trim(),
+        enquiry_type: "Other",
+        initial_message: [fields.subject.trim() ? `Subject: ${fields.subject.trim()}` : "", fields.message.trim()]
+          .filter(Boolean)
+          .join("\n\n"),
+      });
+    } catch {
+      setSaving(false);
+      setFallbackUrl(whatsappUrl(message));
+      setSendError("We could not save your message just now. You can still send it to us on WhatsApp.");
+      return;
+    }
+    window.location.assign(whatsappUrl(message));
   }
 
   return (
@@ -108,7 +130,7 @@ export default function ContactForm() {
       <h3 className="font-heading text-2xl font-bold mb-2 text-slate-900">Send us a Message</h3>
       <p className="mb-6 flex items-center gap-1.5 text-sm text-slate-500">
         <MessageCircle className="h-4 w-4 text-[#25D366]" />
-        Opens WhatsApp with your message ready to send.
+        Saved to our system first, then WhatsApp opens with your message ready to send.
       </p>
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -172,11 +194,22 @@ export default function ContactForm() {
           />
           <FieldError msg={errors.message} />
         </div>
+        {sendError && (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <p>{sendError}</p>
+            {fallbackUrl && (
+              <a href={fallbackUrl} className="mt-2 inline-block font-semibold underline">
+                Continue to WhatsApp
+              </a>
+            )}
+          </div>
+        )}
         <Button
           type="submit"
-          className="w-full h-12 text-lg bg-primary hover:bg-primary-600 text-white"
+          disabled={saving}
+          className="w-full h-12 text-lg bg-primary hover:bg-primary-600 text-white disabled:opacity-70"
         >
-          Send via WhatsApp
+          {saving ? "Saving your enquiry…" : "Send via WhatsApp"}
         </Button>
       </form>
     </div>
