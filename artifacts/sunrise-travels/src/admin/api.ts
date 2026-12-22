@@ -98,3 +98,61 @@ export function errorMessage(error: unknown, fallback: string) {
   if (error instanceof Error && error.message.trim()) return error.message;
   return fallback;
 }
+
+/** Where Supabase sends an agent after they open a password-reset email. */
+export function passwordRecoveryRedirect() {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return `${window.location.origin}${base}/admin/reset-password`;
+}
+
+/**
+ * Sends a Supabase password-recovery email. The provider answers the same way
+ * for every address, so the caller must show a neutral message either way.
+ */
+export async function requestPasswordRecovery(email: string, redirectTo: string): Promise<void> {
+  assertConfigured();
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/recover`, {
+    method: "POST",
+    headers: requestHeaders(undefined),
+    body: JSON.stringify({ email, redirect_to: redirectTo }),
+  });
+  if (response.status === 429) {
+    throw new ApiError("Too many reset requests. Please wait a few minutes and try again.", 429);
+  }
+  if (!response.ok) {
+    const body = await response.text();
+    throw new ApiError(parseError(body, response.status), response.status);
+  }
+}
+
+/** Sets a new password using a signed-in or recovery session token. */
+export async function updatePassword(accessToken: string, password: string): Promise<void> {
+  assertConfigured();
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: "PUT",
+    headers: requestHeaders(accessToken),
+    body: JSON.stringify({ password }),
+  });
+  const body = await response.text();
+  if (!response.ok) throw new ApiError(parseError(body, response.status), response.status);
+}
+
+/**
+ * Reads the one-time session Supabase puts in the URL after a recovery link.
+ * Expired or reused links arrive with an error instead of tokens.
+ */
+export function readRecoveryLink() {
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const query = new URLSearchParams(window.location.search);
+  const read = (key: string) => hash.get(key) ?? query.get(key);
+  const description = read("error_description");
+  return {
+    accessToken: read("access_token") ?? "",
+    refreshToken: read("refresh_token") ?? "",
+    error: description
+      ? description.replace(/\+/g, " ")
+      : read("error")
+        ? "This password reset link is invalid or has expired."
+        : "",
+  };
+}

@@ -1,18 +1,37 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Inbox, Loader2, LogOut, Package, Plane, ShieldCheck, X } from "lucide-react";
+import {
+  ChevronRight, Inbox, LayoutDashboard, Loader2, LogOut, Package, Plane, ShieldCheck, UserRound, X,
+} from "lucide-react";
 import { useAdmin } from "@/admin/AdminProvider";
 import AdminSignIn from "@/admin/AdminSignIn";
 import { initials } from "@/admin/format";
 
-const NAV = [
+type NavItem = {
+  href: string;
+  label: string;
+  short: string;
+  description: string;
+  icon: typeof Inbox;
+  match: (path: string) => boolean;
+};
+
+const NAV: NavItem[] = [
   {
     href: "/admin",
+    label: "Dashboard",
+    short: "Dashboard",
+    description: "Your workspace at a glance",
+    icon: LayoutDashboard,
+    match: (path: string) => path === "/admin" || path === "/admin/",
+  },
+  {
+    href: "/admin/packages",
     label: "Package Management",
     short: "Packages",
     description: "Umrah packages on the website",
     icon: Package,
-    match: (path: string) => path === "/admin" || path === "/admin/",
+    match: (path: string) => path.startsWith("/admin/packages"),
   },
   {
     href: "/admin/enquiries",
@@ -23,7 +42,7 @@ const NAV = [
     match: (path: string) => path.startsWith("/admin/enquiries"),
   },
   {
-    href: "/admin/pnr",
+    href: "/admin/pnr-converter",
     label: "PNR Converter",
     short: "PNR",
     description: "Turn a Sabre PNR into a customer summary",
@@ -32,7 +51,16 @@ const NAV = [
   },
 ];
 
-function NavLink({ item, active, compact }: { item: (typeof NAV)[number]; active: boolean; compact?: boolean }) {
+const PROFILE_SECTION: NavItem = {
+  href: "/admin/profile",
+  label: "My Profile",
+  short: "Profile",
+  description: "Your details and password",
+  icon: UserRound,
+  match: (path: string) => path.startsWith("/admin/profile"),
+};
+
+function NavLink({ item, active, compact }: { item: NavItem; active: boolean; compact?: boolean }) {
   const Icon = item.icon;
   if (compact) {
     return (
@@ -76,7 +104,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   if (!token) return <AdminSignIn />;
 
-  const section = NAV.find(item => item.match(path)) ?? NAV[0];
+  const section = [...NAV, PROFILE_SECTION].find(item => item.match(path)) ?? NAV[0];
 
   return (
     <div className="min-h-screen bg-[#f6f7f4] text-slate-900">
@@ -100,20 +128,26 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           </Link>
         </nav>
         <div className="border-t border-white/10 p-4">
-          <div className="flex items-center gap-3 px-1 pb-3">
+          <Link
+            href="/admin/profile"
+            className={`flex items-center gap-3 rounded-xl px-2 py-2 transition-colors ${
+              section.href === PROFILE_SECTION.href ? "bg-white/10" : "hover:bg-white/5"
+            }`}
+          >
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-amber-200">
               {initials(staff?.full_name ?? "Staff")}
             </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-white">{staff?.full_name ?? "Administrator"}</p>
-              <p className="text-[10px] uppercase tracking-[.16em] text-emerald-200/60">
-                {isAdmin ? "Administrator" : "Agent"}
-              </p>
-            </div>
-          </div>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-white">{staff?.full_name ?? "Administrator"}</span>
+              <span className="block text-[10px] uppercase tracking-[.16em] text-emerald-200/60">
+                {isAdmin ? "Administrator" : "Agent"} · My profile
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-emerald-200/60" />
+          </Link>
           <button
             onClick={signOut}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-emerald-100/80 hover:bg-white/10"
+            className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-emerald-100/80 hover:bg-white/10"
           >
             <LogOut className="h-4 w-4" /> Sign out
           </button>
@@ -128,12 +162,15 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               <p className="truncate text-xs text-slate-500">{section.description}</p>
             </div>
             <div className="flex shrink-0 items-center gap-3">
-              <span className="hidden items-center gap-2 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 sm:inline-flex">
+              <Link
+                href="/admin/profile"
+                className="inline-flex items-center gap-2 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+              >
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-emerald-950 text-[10px] font-semibold text-amber-200">
                   {initials(staff?.full_name ?? "Staff")}
                 </span>
-                {staff?.full_name ?? "Administrator"}
-              </span>
+                <span className="max-w-[9rem] truncate">{staff?.full_name ?? "Administrator"}</span>
+              </Link>
               <button
                 onClick={signOut}
                 className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-red-700"
@@ -143,7 +180,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <nav className="flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden">
-            {NAV.map(item => (
+            {[...NAV, PROFILE_SECTION].map(item => (
               <NavLink key={item.href} item={item} active={section.href === item.href} compact />
             ))}
           </nav>
