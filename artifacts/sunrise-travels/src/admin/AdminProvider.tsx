@@ -18,17 +18,26 @@ type AdminContextValue = {
   signOut: () => void;
   clearError: () => void;
   reloadDirectory: () => Promise<void>;
+  /** Re-reads the signed-in account's own staff profile after it is edited. */
+  refreshProfile: () => Promise<void>;
 };
 
 const AdminContext = createContext<AdminContextValue | null>(null);
 
-type AdminRow = { user_id?: string; email?: string | null; full_name?: string | null; role?: string | null };
+type AdminRow = {
+  user_id?: string;
+  email?: string | null;
+  full_name?: string | null;
+  phone?: string | null;
+  role?: string | null;
+};
 
 function toStaffMember(userId: string, email: string | undefined, row: AdminRow | undefined): StaffMember {
   return {
     user_id: userId,
     email: row?.email ?? email ?? null,
     full_name: row?.full_name?.trim() || row?.email || email || "Staff member",
+    phone: row?.phone ?? null,
     role: row?.role === "agent" ? "agent" : "admin",
   };
 }
@@ -124,6 +133,19 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     await loadDirectory(token, staff);
   }, [loadDirectory, staff, token]);
 
+  const refreshProfile = useCallback(async () => {
+    if (!token) return;
+    const user = await fetchAuthUser(token);
+    const rows = await rest<AdminRow[]>(
+      `admin_users?user_id=eq.${encodeURIComponent(user.id)}&select=*`,
+      token,
+    );
+    if (!rows?.length) return;
+    const self = toStaffMember(user.id, user.email, rows[0]);
+    setStaff(self);
+    await loadDirectory(token, self);
+  }, [loadDirectory, token]);
+
   const value = useMemo<AdminContextValue>(() => ({
     token,
     staff,
@@ -136,7 +158,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     signOut,
     clearError: () => setError(""),
     reloadDirectory,
-  }), [agents, checking, error, reloadDirectory, setupRequired, signIn, signOut, staff, token]);
+    refreshProfile,
+  }), [agents, checking, error, refreshProfile, reloadDirectory, setupRequired, signIn, signOut, staff, token]);
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
 }

@@ -128,11 +128,13 @@ as $$
   order by 3 nulls last;
 $$;
 
-revoke all on function public.is_staff() from public;
-revoke all on function public.is_admin() from public;
-revoke all on function public.staff_name(uuid) from public;
-revoke all on function public.actor_name() from public;
-revoke all on function public.list_staff() from public;
+-- Supabase grants EXECUTE on new functions to anon by default, so the
+-- anonymous role is revoked explicitly: only signed-in staff may call these.
+revoke all on function public.is_staff() from public, anon;
+revoke all on function public.is_admin() from public, anon;
+revoke all on function public.staff_name(uuid) from public, anon;
+revoke all on function public.actor_name() from public, anon;
+revoke all on function public.list_staff() from public, anon;
 
 grant execute on function public.is_staff() to authenticated;
 grant execute on function public.is_admin() to authenticated;

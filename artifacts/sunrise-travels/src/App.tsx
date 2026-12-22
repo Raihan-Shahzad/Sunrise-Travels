@@ -12,6 +12,9 @@ import FlightsPage from "@/pages/FlightsPage";
 import UmrahPage from "@/pages/HajjUmrahPage";
 import HajjPage from "@/pages/HajjPage";
 import AdminPage from "@/pages/AdminPage";
+import AdminDashboardPage from "@/pages/admin/AdminDashboardPage";
+import AgentProfilePage from "@/pages/admin/AgentProfilePage";
+import ResetPasswordPage from "@/pages/admin/ResetPasswordPage";
 import EnquiriesPage from "@/pages/admin/EnquiriesPage";
 import NewEnquiryPage from "@/pages/admin/NewEnquiryPage";
 import EnquiryDetailPage from "@/pages/admin/EnquiryDetailPage";
@@ -51,6 +54,9 @@ function Router() {
   return (
     <Switch>
       <Route path="/admin">
+        {() => <AdminShell><AdminDashboardPage /></AdminShell>}
+      </Route>
+      <Route path="/admin/packages">
         {() => <AdminShell><AdminPage /></AdminShell>}
       </Route>
       <Route path="/admin/enquiries">
@@ -62,8 +68,17 @@ function Router() {
       <Route path="/admin/enquiries/:id">
         {params => <AdminShell><EnquiryDetailPage params={params} /></AdminShell>}
       </Route>
+      <Route path="/admin/pnr-converter">
+        {() => <AdminShell><PnrConverterPage /></AdminShell>}
+      </Route>
       <Route path="/admin/pnr">
         {() => <AdminShell><PnrConverterPage /></AdminShell>}
+      </Route>
+      <Route path="/admin/profile">
+        {() => <AdminShell><AgentProfilePage /></AdminShell>}
+      </Route>
+      <Route path="/admin/reset-password">
+        {() => <ResetPasswordPage />}
       </Route>
       <Route component={SiteLayout} />
     </Switch>

@@ -72,6 +72,7 @@ export type StaffMember = {
   user_id: string;
   email: string | null;
   full_name: string;
+  phone?: string | null;
   role: "admin" | "agent";
 };
 
