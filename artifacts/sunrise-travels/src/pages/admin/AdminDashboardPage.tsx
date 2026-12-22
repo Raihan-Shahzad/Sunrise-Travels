@@ -227,14 +227,14 @@ export default function AdminDashboardPage() {
               <p className="mt-0.5 text-xs text-slate-500">Search, filter and record every conversation</p>
             </Link>
             <Link
-              href="/admin/pnr-converter"
+              href="/admin/pnr"
               className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
             >
               <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-slate-500">
                 <Plane className="h-4 w-4 text-emerald-800" /> Flights
               </span>
               <p className="mt-2 text-sm font-semibold text-slate-900">PNR converter</p>
-              <p className="mt-0.5 text-xs text-slate-500">Turn a Sabre PNR into a customer summary</p>
+              <p className="mt-0.5 text-xs text-slate-500">Turn Sabre PNRs into a branded itinerary</p>
             </Link>
           </div>
         </>

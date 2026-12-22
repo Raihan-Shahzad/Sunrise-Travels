@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Redirect, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import Header from "@/components/layout/Header";
@@ -68,11 +68,11 @@ function Router() {
       <Route path="/admin/enquiries/:id">
         {params => <AdminShell><EnquiryDetailPage params={params} /></AdminShell>}
       </Route>
-      <Route path="/admin/pnr-converter">
-        {() => <AdminShell><PnrConverterPage /></AdminShell>}
-      </Route>
       <Route path="/admin/pnr">
         {() => <AdminShell><PnrConverterPage /></AdminShell>}
+      </Route>
+      <Route path="/admin/pnr-converter">
+        {() => <Redirect to="/admin/pnr" replace />}
       </Route>
       <Route path="/admin/profile">
         {() => <AdminShell><AgentProfilePage /></AdminShell>}

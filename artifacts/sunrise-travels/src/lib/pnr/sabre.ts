@@ -1,483 +1,727 @@
 /**
- * Sabre PNR (cryptic display) parser.
+ * Sabre PNR parser.
  *
- * The parser only reports what is actually present in the pasted text. Anything
- * it cannot read is returned in `unparsedLines`, and every assumption it has to
- * make (an omitted year, a derived arrival date) is returned in `warnings`.
+ * Reads a pasted Sabre reservation display (*A, *I, *R or a mix) and returns a
+ * structured `ParsedPnr`. Each PNR section has its own reader so another GDS
+ * can be added later without touching this one.
  *
- * Nothing here is persisted anywhere: callers keep the result in memory.
+ * Rules followed throughout:
+ * - nothing is invented: a value that is not in the text stays empty;
+ * - every assumption (a missing year, an unknown airport) becomes a check for
+ *   the agent;
+ * - phones, emails, remarks, OSI and document details never become passenger or
+ *   flight data.
+ *
+ * The parser is a pure function. It keeps nothing and logs nothing.
  */
 import { AIRPORTS } from "../airports";
-
-export type PnrPassenger = {
-  surname: string;
-  givenName: string;
-  title: string | null;
-  raw: string;
-};
-
-export type PnrPlace = {
-  code: string;
-  city: string | null;
-  airportName: string | null;
-};
-
-export type PnrSegment = {
-  index: number;
-  airlineCode: string;
-  airlineName: string | null;
-  flightNumber: string;
-  bookingClass: string | null;
-  departure: PnrPlace & { date: string | null; time: string | null };
-  arrival: PnrPlace & { date: string | null; time: string | null };
-  statusCode: string | null;
-  statusLabel: string | null;
-  raw: string;
-  warnings: string[];
-};
-
-export type ParsedPnr = {
-  passengers: PnrPassenger[];
-  segments: PnrSegment[];
-  ticketNumbers: string[];
-  ticketStatus: string | null;
-  baggage: { text: string; raw: string }[];
-  recordLocator: string | null;
-  receivedFrom: string | null;
-  remarks: string[];
-  unparsedLines: { line: string; reason: string }[];
-  warnings: string[];
-  raw: string;
-};
-
-const AIRLINE_NAMES: Record<string, string> = {
-  AA: "American Airlines",
-  AC: "Air Canada",
-  AF: "Air France",
-  AI: "Air India",
-  AT: "Royal Air Maroc",
-  AZ: "ITA Airways",
-  BA: "British Airways",
-  CA: "Air China",
-  CX: "Cathay Pacific",
-  CZ: "China Southern",
-  DL: "Delta Air Lines",
-  EK: "Emirates",
-  ET: "Ethiopian Airlines",
-  EY: "Etihad Airways",
-  F3: "Flyadeal",
-  GF: "Gulf Air",
-  HM: "Air Seychelles",
-  IB: "Iberia",
-  J9: "Jazeera Airways",
-  JL: "Japan Airlines",
-  KE: "Korean Air",
-  KQ: "Kenya Airways",
-  KL: "KLM",
-  LH: "Lufthansa",
-  LX: "Swiss International Air Lines",
-  MH: "Malaysia Airlines",
-  MS: "EgyptAir",
-  MU: "China Eastern",
-  NH: "All Nippon Airways",
-  OS: "Austrian Airlines",
-  PK: "Pakistan International Airlines",
-  QR: "Qatar Airways",
-  RJ: "Royal Jordanian",
-  SA: "South African Airways",
-  SQ: "Singapore Airlines",
-  SV: "Saudia",
-  TG: "Thai Airways",
-  TK: "Turkish Airlines",
-  TP: "TAP Air Portugal",
-  UA: "United Airlines",
-  UL: "SriLankan Airlines",
-  VS: "Virgin Atlantic",
-  WY: "Oman Air",
-  XY: "flynas",
-  "6E": "IndiGo",
-  IX: "Air India Express",
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  HK: "Confirmed",
-  HL: "Waitlisted",
-  UC: "Unable to confirm",
-  UN: "Unable to confirm",
-  US: "Unable to sell",
-  TK: "Holds confirmed seats",
-  DK: "Waitlisted",
-  DL: "Waitlisted",
-  WL: "Waitlisted",
-  WW: "Waitlisted",
-  RR: "Reconfirmed",
-  SC: "Schedule changed",
-  NO: "No action taken",
-  XX: "Cancelled",
-};
+import {
+  AIRLINE_NAMES, CABIN_WORDS, PRIVATE_SSR, SEGMENT_STATUS, SSR_LABELS, TITLES, UNIVERSAL_CABINS,
+  isConfirmedServiceStatus,
+} from "./reference";
+import type {
+  ParsedBaggage, ParsedDate, ParsedPassenger, ParsedPnr, ParsedSegment, ParsedService, PassengerType, Provenance,
+} from "./types";
 
 const MONTHS: Record<string, number> = {
-  JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
-  JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11,
+  JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11,
 };
-
-/** Prefixes Sabre uses for non-flight lines that must never be read as a segment. */
-const NON_FLIGHT_PREFIXES = new Set(["AP", "TK", "RM", "OS", "SSR", "RCVD", "EOT", "ET", "XT", "FQTV", "DOCS"]);
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DAY_MS = 86_400_000;
 
 const airportByCode = new Map(AIRPORTS.map(airport => [airport.code, airport]));
 
-function place(code: string): PnrPlace {
-  const airport = airportByCode.get(code);
-  return { code, city: airport?.city ?? null, airportName: airport?.name ?? null };
-}
+type Section = "itinerary" | "ticketing" | "facts" | "internal" | "pricing";
+
+const SECTION_HEADERS: [RegExp, Section, string][] = [
+  [/^TKT\/TIME LIMIT\b|^TICKETING\b/, "ticketing", ""],
+  [/^GENERAL FACTS\b|^SPECIAL SERVICES?\b|^SERVICE INFO/, "facts", ""],
+  [/^PHONES?\b/, "internal", "Phone"],
+  [/^E-?MAILS?\b|^PASSENGER EMAIL|^EMAIL ADDRESS/, "internal", "Email"],
+  [/^REMARKS?\b/, "internal", "Remark"],
+  [/^RECEIVED FROM\b/, "internal", "Received from"],
+  [/^ADDRESS\b|^DELIVERY ADDRESS|^BILLING ADDRESS/, "internal", "Address"],
+  [/^SECURITY INFO|^AA FACTS|^ACCOUNTING|^CUSTOMER NUMBER|^FREQUENT (?:TRAVELER|FLYER)|^FORM OF PAYMENT|^FOP\b/, "internal", "Agency data"],
+  [/^PRICE QUOTE|^PQ\b|^FARE CALC|^BAG(?:GAGE)? ALLOWANCE DATA/, "pricing", ""],
+  [/^ITINERARY\b|^AIR SEGMENTS?\b|^NAMES?\b/, "itinerary", ""],
+];
+
+type DateToken = { day: number; month: number; year: number | null };
+
+type SegmentDraft = Omit<ParsedSegment, "departure" | "arrival"> & {
+  departure: ParsedSegment["departure"];
+  arrival: ParsedSegment["arrival"];
+  departureToken: DateToken;
+  arrivalToken: DateToken | null;
+  dayOffset: number | null;
+  weekday: number | null;
+};
 
 function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
-function isoDate(year: number, month: number, day: number) {
-  return `${year}-${pad(month + 1)}-${pad(day)}`;
+function iso(date: Date) {
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
 }
 
-function formatTime(token: string) {
-  const digits = token.replace(/[^0-9]/g, "");
-  if (digits.length === 3) return `0${digits[0]}:${digits.slice(1)}`;
-  if (digits.length === 4) return `${digits.slice(0, 2)}:${digits.slice(2)}`;
-  return null;
+function utcDate(year: number, month: number, day: number): Date | null {
+  const date = new Date(Date.UTC(year, month, day));
+  if (date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
+  return date;
 }
 
-type DateToken = { day: number; month: number; year: number | null };
-
-function readDateToken(token: string): DateToken | null {
-  const match = /^(\d{1,2})([A-Z]{3})(\d{2})?$/.exec(token.toUpperCase());
-  if (!match) return null;
-  const month = MONTHS[match[2]];
-  if (month === undefined) return null;
-  const day = Number(match[1]);
-  if (day < 1 || day > 31) return null;
-  const year = match[3] ? 2000 + Number(match[3]) : null;
-  return { day, month, year };
-}
-
-function resolveDate(token: DateToken, today: Date, warnings: string[]): string | null {
-  if (token.year !== null) return isoDate(token.year, token.month, token.day);
-  const candidates = [today.getFullYear(), today.getFullYear() + 1, today.getFullYear() - 1];
-  const todayIso = today.getTime();
-  const windowStart = -183 * 86_400_000;
-  const windowEnd = 366 * 86_400_000;
-  for (const year of candidates) {
-    const time = new Date(year, token.month, token.day).getTime();
-    if (Number.isNaN(time)) continue;
-    const delta = time - todayIso;
-    if (delta >= windowStart && delta <= windowEnd) {
-      warnings.push(`Year not stated in the PNR — assumed ${year}.`);
-      return isoDate(year, token.month, token.day);
-    }
-  }
-  const fallback = today.getFullYear();
-  warnings.push(`Year not stated in the PNR — assumed ${fallback}.`);
-  return isoDate(fallback, token.month, token.day);
-}
-
-function addDays(iso: string, days: number) {
-  const date = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return iso;
-  date.setDate(date.getDate() + days);
-  return isoDate(date.getFullYear(), date.getMonth(), date.getDate());
+function fromIso(value: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
 }
 
 function titleCase(value: string) {
   return value
     .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
     .replace(/(^|[\s'-])([a-z])/g, (_match, prefix: string, letter: string) => `${prefix}${letter.toUpperCase()}`);
 }
 
-function stripLineNumber(line: string) {
-  // "1.1SMITH/JOHN MR", "1.SMITH/JOHN MR", "2 BA 0117 ...", "2.BA 0117 ..."
-  const withNumber = /^\s*\d{1,2}\.\d+([A-Z].*)$/.exec(line);
-  if (withNumber) return { body: withNumber[1].trim(), passengerIndex: true };
-  const plain = /^\s*\d{1,2}[.\s]\s*(.+)$/.exec(line);
-  if (plain) return { body: plain[1].trim(), passengerIndex: false };
-  return { body: line.trim(), passengerIndex: false };
+function readDateToken(token: string): DateToken | null {
+  const match = /^(\d{1,2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2}|\d{4})?$/.exec(token);
+  if (!match) return null;
+  const day = Number(match[1]);
+  if (day < 1 || day > 31) return null;
+  let year: number | null = null;
+  if (match[3]) year = match[3].length === 4 ? Number(match[3]) : 2000 + Number(match[3]);
+  return { day, month: MONTHS[match[2]], year };
 }
 
-function parsePassenger(line: string, body: string): PnrPassenger | null {
-  const cleaned = body.replace(/\([^)]*\)/g, " ").trim();
-  const match = /^([A-Z][A-Z' -]*)\/([A-Z][A-Z' -]*?)\s*$/i.exec(cleaned);
+/** Accepts 24-hour (1405) and Sabre 12-hour (205P, 1130A, 1200N, 1200M) times. */
+function readTime(token: string): string | null {
+  const match = /^(\d{3,4})([APNM])?$/.exec(token);
   if (!match) return null;
-  const surname = titleCase(match[1].trim());
-  let given = match[2].trim().toUpperCase();
+  const digits = match[1].padStart(4, "0");
+  let hours = Number(digits.slice(0, 2));
+  const minutes = Number(digits.slice(2));
+  if (minutes > 59) return null;
+  const suffix = match[2];
+  if (suffix) {
+    if (hours < 1 || hours > 12) return null;
+    if (suffix === "A") hours = hours === 12 ? 0 : hours;
+    else if (suffix === "P") hours = hours === 12 ? 12 : hours + 12;
+    else if (suffix === "N") hours = 12;
+    else if (suffix === "M") hours = 0;
+  }
+  if (hours > 23) return null;
+  return `${pad(hours)}:${pad(minutes)}`;
+}
+
+function place(code: string) {
+  const airport = airportByCode.get(code);
+  return { code, city: airport?.city ?? null, airportName: airport?.name ?? null };
+}
+
+/** Removes a Sabre item number ("1.", " 2 ", "12.") from the start of a line. */
+function stripItemNumber(line: string) {
+  const match = /^\s*(\d{1,3})(?:\.\s*|\s+)(?=\S)(.*)$/.exec(line);
+  if (match && !/^\d/.test(match[2])) return { number: Number(match[1]), body: match[2].trim() };
+  return { number: null, body: line.trim() };
+}
+
+// ---------------------------------------------------------------------------
+// Names
+// ---------------------------------------------------------------------------
+
+const NAME_START = /(?:^|\s)(\d{1,2}\.\d{1,2})(?=I?\/?[A-Z])/g;
+
+function looksLikeNameLine(line: string) {
+  return /^\s*\d{1,2}\.\d{1,2}I?\/?[A-Z][A-Z' -]*\//.test(line);
+}
+
+function parseNameChunk(chunk: string, nameNumber: string | null, checks: string[]): ParsedPassenger | null {
+  let text = chunk.trim();
+  let type: PassengerType = "adult";
+  if (/^I\//.test(text)) {
+    type = "infant";
+    text = text.slice(2);
+  }
+  // Remove passenger-type and date-of-birth suffixes: *ADT, *C05, *CHD, *INF, *12MAR24, (CHD/05)
+  const typeTag = /\*([A-Z0-9]+)/.exec(text)?.[1] ?? "";
+  if (/^(?:C\d{2}|CHD|CNN)$/.test(typeTag) || /\(\s*CHD/.test(text)) type = type === "infant" ? type : "child";
+  if (/^(?:INF|INS)$/.test(typeTag)) type = "infant";
+  text = text.replace(/\*.*$/, "").replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+
+  const match = /^([A-Z][A-Z' -]*?)\s*\/\s*([A-Z][A-Z' -]*)$/.exec(text);
+  if (!match) return null;
+  const surname = match[1].trim();
+  let given = match[2].trim();
   let title: string | null = null;
-  const titleMatch = /\s+(MR|MRS|MS|MISS|DR|MSTR|PROF)$/.exec(given);
-  if (titleMatch) {
-    title = titleMatch[1];
-    given = given.slice(0, titleMatch.index).trim();
+
+  const spaced = new RegExp(`\\s(${TITLES.join("|")})$`).exec(given);
+  if (spaced) {
+    title = spaced[1];
+    given = given.slice(0, spaced.index).trim();
+  } else {
+    const glued = /^(.{2,}?)(MRS|MSTR|MISS|MR)$/.exec(given);
+    if (glued && !given.includes(" ")) {
+      title = glued[2];
+      given = glued[1];
+      checks.push(`Title ${glued[2]} was joined to the first name of ${titleCase(surname)} — check the name is right.`);
+    }
   }
   if (!surname || !given) return null;
+  if (type === "adult" && title === "MSTR") type = "child";
   return {
-    surname,
+    nameNumber,
+    surname: titleCase(surname),
     givenName: titleCase(given),
-    title: title ? title.charAt(0) + title.slice(1).toLowerCase() : null,
-    raw: line,
+    title: title ? titleCase(title) : null,
+    type,
   };
 }
 
-type SegmentDraft = {
-  airlineCode: string;
-  flightNumber: string;
-  bookingClass: string | null;
-  departureCode: string;
-  arrivalCode: string;
-  departureDate: DateToken;
-  arrivalDate: DateToken | null;
-  departureTime: string | null;
-  arrivalTime: string | null;
-  dayOffset: number;
-  statusCode: string | null;
-};
-
-function parseSegmentBody(body: string): SegmentDraft | null {
-  const tokens = body.split(/\s+/).filter(Boolean);
-  if (tokens.length < 5) return null;
-
-  const airlineCode = tokens[0].toUpperCase();
-  if (!/^[A-Z0-9]{2}$/.test(airlineCode) || NON_FLIGHT_PREFIXES.has(airlineCode)) return null;
-
-  const flightMatch = /^(\d{1,4})[A-Z]?$/.exec(tokens[1]);
-  if (!flightMatch) return null;
-
-  let index = 2;
-  let bookingClass: string | null = null;
-  if (/^[A-Z]$/.test(tokens[index] ?? "")) {
-    bookingClass = tokens[index];
-    index += 1;
+function parseNameLine(line: string, checks: string[]): ParsedPassenger[] {
+  const starts: { index: number; number: string; end: number }[] = [];
+  NAME_START.lastIndex = 0;
+  let match = NAME_START.exec(line);
+  while (match) {
+    const index = match.index + match[0].indexOf(match[1]);
+    starts.push({ index, number: match[1], end: index + match[1].length });
+    match = NAME_START.exec(line);
   }
+  const passengers: ParsedPassenger[] = [];
+  starts.forEach((start, position) => {
+    const next = starts[position + 1]?.index ?? line.length;
+    const passenger = parseNameChunk(line.slice(start.end, next), start.number, checks);
+    if (passenger) passengers.push(passenger);
+  });
+  return passengers;
+}
 
-  const departureDate = readDateToken(tokens[index] ?? "");
-  if (!departureDate) return null;
-  index += 1;
+// ---------------------------------------------------------------------------
+// Air segments
+// ---------------------------------------------------------------------------
 
-  if (/^\d$/.test(tokens[index] ?? "")) index += 1;
+const SEGMENT_HEAD =
+  /^([A-Z0-9]{2})\s*(\d{1,4})([A-Z])?\s+(?:([A-Z])\s+)?(\d{1,2}(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(?:\d{2})?)\s+(?:([1-7])\s+)?([A-Z]{3})\s*[-/ ]?\s*([A-Z]{3})(?=[\s*]|$)(.*)$/;
 
-  let departureCode: string | null = null;
-  let arrivalCode: string | null = null;
-  const routing = /^([A-Z]{3})([A-Z]{3})$/.exec(tokens[index] ?? "");
-  if (routing) {
-    departureCode = routing[1];
-    arrivalCode = routing[2];
-    index += 1;
-  } else if (/^[A-Z]{3}$/.test(tokens[index] ?? "") && /^[A-Z]{3}$/.test(tokens[index + 1] ?? "")) {
-    departureCode = tokens[index];
-    arrivalCode = tokens[index + 1];
-    index += 2;
-  }
-  if (!departureCode || !arrivalCode) return null;
+function parseSegment(body: string, segmentNumber: number | null): SegmentDraft | null {
+  const head = SEGMENT_HEAD.exec(body);
+  if (!head) return null;
+  const airlineCode = head[1];
+  if (!/[A-Z]/.test(airlineCode)) return null;
+  const departureToken = readDateToken(head[5]);
+  if (!departureToken) return null;
 
+  const checks: string[] = [];
+  const bookingClass = head[3] ?? head[4] ?? null;
+  const weekday = head[6] ? Number(head[6]) : null;
+  const from = place(head[7]);
+  const to = place(head[8]);
+  let rest = head[9] ?? "";
+
+  let airlineLocator: string | null = null;
+  const locator = /\/DC([A-Z0-9]{2})\s*\*\s*([A-Z0-9]{5,8})\b/.exec(rest);
+  if (locator) airlineLocator = locator[2];
+  // Everything after " /" is a Sabre tail (/DC..., /E, /O) that is not flight data.
+  rest = rest.replace(/\s\/.*$/, "").replace(/\*/g, " ");
+
+  const tokens = rest.split(/\s+/).filter(Boolean);
   let statusCode: string | null = null;
-  const status = /^([A-Z]{2})(\d{1,2})?$/.exec(tokens[index] ?? "");
-  if (status && STATUS_LABELS[status[1]]) {
-    statusCode = status[1];
-    index += 1;
-  }
+  let seatCount: number | null = null;
+  const times: string[] = [];
+  let dayOffset: number | null = null;
+  let arrivalToken: DateToken | null = null;
 
-  let departureTime: string | null = null;
-  let arrivalTime: string | null = null;
-  let dayOffset = 0;
-  const timePattern = /^(\d{3,4})(?:([+-])(\d))?$/;
-  const first = timePattern.exec(tokens[index] ?? "");
-  if (first) {
-    departureTime = formatTime(first[1]);
-    index += 1;
-    const second = timePattern.exec(tokens[index] ?? "");
-    if (second) {
-      arrivalTime = formatTime(second[1]);
-      if (second[2]) dayOffset = (second[2] === "+" ? 1 : -1) * Number(second[3]);
-      index += 1;
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (!statusCode && times.length === 0) {
+      const status = /^([A-Z]{2})(\d{1,2})?$/.exec(token);
+      if (status && (status[2] || SEGMENT_STATUS[status[1]])) {
+        statusCode = status[1];
+        if (status[2]) seatCount = Number(status[2]);
+        else if (/^\d{1,2}$/.test(tokens[index + 1] ?? "") && !readTime(tokens[index + 1])) {
+          seatCount = Number(tokens[index + 1]);
+          index += 1;
+        }
+        continue;
+      }
+    }
+    const timed = /^(\d{3,4}[APNM]?)(?:([+#¥-])(\d))?$/.exec(token);
+    if (timed && times.length < 2) {
+      const time = readTime(timed[1]);
+      if (time) {
+        times.push(time);
+        if (timed[2] && times.length === 2) dayOffset = (timed[2] === "-" ? -1 : 1) * Number(timed[3]);
+        continue;
+      }
+    }
+    const offset = /^([+#¥-])(\d)$/.exec(token);
+    if (offset && times.length === 2 && dayOffset === null) {
+      dayOffset = (offset[1] === "-" ? -1 : 1) * Number(offset[2]);
+      continue;
+    }
+    if (times.length === 2 && !arrivalToken) {
+      const date = readDateToken(token);
+      if (date) {
+        arrivalToken = date;
+        continue;
+      }
     }
   }
 
-  const arrivalDate = readDateToken(tokens[index] ?? "");
+  const known = statusCode ? SEGMENT_STATUS[statusCode] : undefined;
+  if (!statusCode) checks.push("No booking status in the PNR for this flight — check it before sending.");
+  else if (!known) checks.push(`Status ${statusCode} is not a code the converter recognises — check what it means.`);
+  else if (known.note) checks.push(`${statusCode}: ${known.note}`);
+  else if (known.level === "problem") checks.push(`${statusCode}: ${known.label} — this flight is not confirmed.`);
+  if (!times[0]) checks.push("Departure time not in the PNR.");
+  if (!times[1]) checks.push("Arrival time not in the PNR.");
+  if (!from.city) checks.push(`Airport ${from.code} is not in the airport list — add the city name.`);
+  if (!to.city) checks.push(`Airport ${to.code} is not in the airport list — add the city name.`);
+  const airlineName = AIRLINE_NAMES[airlineCode] ?? null;
+  if (!airlineName) checks.push(`Airline ${airlineCode} is not in the airline list — add the airline name.`);
+
+  const cabin = bookingClass ? UNIVERSAL_CABINS[bookingClass] ?? null : null;
 
   return {
+    segmentNumber,
     airlineCode,
-    flightNumber: String(Number(flightMatch[1])),
+    airlineName,
+    flightNumber: head[2],
     bookingClass,
-    departureCode,
-    arrivalCode,
-    departureDate,
-    arrivalDate,
-    departureTime,
-    arrivalTime,
-    dayOffset,
+    cabin,
+    cabinSource: cabin ? "decoded" : null,
+    operatedBy: null,
+    departure: { ...from, terminal: null, date: null, time: times[0] ?? null },
+    arrival: { ...to, terminal: null, date: null, time: times[1] ?? null },
     statusCode,
+    statusLabel: known?.label ?? (statusCode ? `Status ${statusCode}` : null),
+    statusLevel: known?.level ?? "attention",
+    seatCount,
+    airlineLocator,
+    checks,
+    raw: body,
+    departureToken,
+    arrivalToken,
+    dayOffset,
+    weekday,
   };
 }
 
-function readBaggage(line: string): { text: string; raw: string } | null {
-  const upper = line.toUpperCase();
-  if (!/SSR\s+BAGR|\bBG[: ]/.test(upper)) return null;
-  const allowance = /(\d{1,2})\s*PC\b/.exec(upper);
-  if (allowance) {
-    const pieces = Number(allowance[1]);
-    return { text: `${pieces} piece${pieces === 1 ? "" : "s"} of checked baggage`, raw: line.trim() };
+/** Lines printed under a segment: operating carrier, terminals, cabin. */
+function applySegmentDetail(segment: SegmentDraft, upper: string) {
+  let used = false;
+  const operated = /OPERATED BY\s*(?:\/\s*)?([A-Z0-9][A-Z0-9 &.'-]*?)(?:\s{2,}|\s+DBA\b|\s*$)/.exec(upper);
+  if (operated) {
+    const value = operated[1].trim();
+    segment.operatedBy = AIRLINE_NAMES[value] ?? titleCase(value);
+    used = true;
   }
-  const weight = /(\d{1,3})\s*K(?:G|ILO)?\b/.exec(upper);
-  if (weight) return { text: `${weight[1]} kg checked baggage`, raw: line.trim() };
-  return { text: line.trim(), raw: line.trim() };
+  const depTerminal = /DEPART(?:S|URE)?\s+(?:FROM\s+)?(?:[A-Z]{3}\s+)?TERMINAL\s+([A-Z0-9]{1,3})\b/.exec(upper);
+  if (depTerminal) {
+    segment.departure.terminal = depTerminal[1];
+    used = true;
+  }
+  const arrTerminal = /ARRIVE(?:S)?\s+(?:AT\s+)?(?:[A-Z]{3}\s+)?TERMINAL\s+([A-Z0-9]{1,3})\b/.exec(upper);
+  if (arrTerminal) {
+    segment.arrival.terminal = arrTerminal[1];
+    used = true;
+  }
+  for (const [pattern, cabin] of CABIN_WORDS) {
+    if (pattern.test(upper)) {
+      segment.cabin = cabin;
+      segment.cabinSource = "pnr";
+      used = true;
+      break;
+    }
+  }
+  return used;
 }
 
-function readTicketNumbers(line: string) {
-  const numbers = new Set<string>();
-  const pattern = /\b(\d{13})\b/g;
-  let match = pattern.exec(line);
-  while (match) {
-    numbers.add(match[1]);
-    match = pattern.exec(line);
+// ---------------------------------------------------------------------------
+// Dates
+// ---------------------------------------------------------------------------
+
+function sabreWeekday(date: Date) {
+  // Sabre: 1 = Monday … 7 = Sunday
+  const day = date.getUTCDay();
+  return day === 0 ? 7 : day;
+}
+
+function resolveDate(
+  token: DateToken,
+  lowerBound: Date,
+  weekday: number | null,
+  checks: string[],
+  isFirst: boolean,
+): ParsedDate | null {
+  if (token.year !== null) {
+    const stated = utcDate(token.year, token.month, token.day);
+    return stated ? { iso: iso(stated), yearSource: "stated" } : null;
   }
-  return [...numbers];
+  const startYear = lowerBound.getUTCFullYear();
+  let chosen: Date | null = null;
+  for (const year of [startYear, startYear + 1, startYear + 2]) {
+    const candidate = utcDate(year, token.month, token.day);
+    if (candidate && candidate.getTime() >= lowerBound.getTime()) {
+      chosen = candidate;
+      break;
+    }
+  }
+  if (!chosen) return null;
+
+  if (weekday !== null) {
+    if (isFirst && sabreWeekday(chosen) !== weekday) {
+      // The day-of-week indicator is good evidence for the year of the first flight.
+      const later = utcDate(chosen.getUTCFullYear() + 1, token.month, token.day);
+      if (later && sabreWeekday(later) === weekday) return { iso: iso(later), yearSource: "weekday" };
+    }
+    if (sabreWeekday(chosen) === weekday) {
+      return { iso: iso(chosen), yearSource: isFirst ? "weekday" : "sequence" };
+    }
+    const shown = WEEKDAY_NAMES[weekday % 7];
+    checks.push(
+      `The PNR says this flight is on a ${shown}, which does not match ${token.day} ${titleCase(Object.keys(MONTHS)[token.month])} ${chosen.getUTCFullYear()} — check the date and year.`,
+    );
+    return { iso: iso(chosen), yearSource: "assumed" };
+  }
+  if (isFirst) {
+    checks.push(`The year is not in the PNR — ${chosen.getUTCFullYear()} is assumed. Confirm it before sending.`);
+    return { iso: iso(chosen), yearSource: "assumed" };
+  }
+  return { iso: iso(chosen), yearSource: "sequence" };
+}
+
+function addDays(value: string, days: number) {
+  return iso(new Date(fromIso(value).getTime() + days * DAY_MS));
+}
+
+function resolveSegmentDates(drafts: SegmentDraft[], reference: Date, referenceIsBookingDate: boolean) {
+  let lower = referenceIsBookingDate ? reference : new Date(reference.getTime() - 30 * DAY_MS);
+  let previousUnsure = false;
+  drafts.forEach((segment, index) => {
+    const departure = resolveDate(segment.departureToken, lower, segment.weekday, segment.checks, index === 0);
+    if (departure && previousUnsure && departure.yearSource !== "stated") departure.yearSource = "assumed";
+    segment.departure.date = departure;
+    if (departure) {
+      previousUnsure = departure.yearSource === "assumed";
+      lower = new Date(fromIso(departure.iso).getTime() - DAY_MS);
+    }
+
+    if (segment.arrivalToken && departure) {
+      const arrival = resolveDate(segment.arrivalToken, new Date(fromIso(departure.iso).getTime() - DAY_MS), null, [], false);
+      if (arrival) arrival.yearSource = departure.yearSource === "assumed" && arrival.yearSource !== "stated" ? "assumed" : arrival.yearSource;
+      segment.arrival.date = arrival;
+    } else if (departure) {
+      const offset = segment.dayOffset ?? 0;
+      segment.arrival.date = { iso: addDays(departure.iso, offset), yearSource: departure.yearSource };
+      if (
+        segment.dayOffset === null &&
+        segment.departure.time &&
+        segment.arrival.time &&
+        segment.arrival.time < segment.departure.time
+      ) {
+        segment.checks.push(
+          "Arrival time is earlier than departure but the PNR has no next-day marker — check the arrival date.",
+        );
+      }
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Services, ticketing, baggage
+// ---------------------------------------------------------------------------
+
+function readTicketNumbers(text: string) {
+  const numbers: string[] = [];
+  const pattern = /(?<!\d)(\d{3})-?(\d{10})(?!\d)/g;
+  let match = pattern.exec(text);
+  while (match) {
+    numbers.push(`${match[1]}${match[2]}`);
+    match = pattern.exec(text);
+  }
+  return numbers;
+}
+
+function readService(body: string): { service: ParsedService | null; tickets: string[]; baggage: ParsedBaggage | null } | null {
+  const match = /^SSR\s*([A-Z]{4})\s*([A-Z0-9]{2})?\s*([A-Z]{2})?(\d{1,2})?\s*(.*)$/.exec(body);
+  if (!match) return null;
+  const [, code, airline, status, , rest] = match;
+  if (code === "TKNE" || code === "TKNA" || code === "TKNM") {
+    return { service: null, tickets: readTicketNumbers(rest), baggage: null };
+  }
+  if (PRIVATE_SSR.has(code)) return { service: null, tickets: [], baggage: null };
+  const passenger = /([A-Z][A-Z'-]+\/[A-Z][A-Z' ]*?)\s*$/.exec(rest)?.[1] ?? null;
+  return {
+    service: {
+      code,
+      label: SSR_LABELS[code] ?? `Special service ${code}`,
+      airlineCode: airline ?? null,
+      statusCode: status ?? null,
+      confirmed: isConfirmedServiceStatus(status ?? null),
+      passenger,
+    },
+    tickets: [],
+    baggage: null,
+  };
+}
+
+function readBaggage(upper: string): ParsedBaggage | null {
+  const isCabin = /CARRY\s*-?ON|CABIN BAG|HAND ?BAG/.test(upper);
+  if (!/BAG(?:GAGE)?\s*ALLOWANCE|^BG\b|^BAGGAGE\b|FREE BAG|CARRY\s*-?ON\s*ALLOWANCE|CHECKED BAG/.test(upper)) return null;
+  const routeMatch = /-([A-Z]{3})([A-Z]{3})-/.exec(upper);
+  const route = routeMatch ? `${routeMatch[1]}-${routeMatch[2]}` : null;
+  const prefix = isCabin ? "Cabin baggage" : "Checked baggage";
+  if (/\bNIL\b|-0+P\b|\b0\s*PC\b|NO FREE/.test(upper)) return { text: `${prefix}: none included`, route };
+  const pieces = /(?:-|\s|^)0?(\d{1,2})\s*(?:P|PC|PCS|PIECES?)(?=\b|\/)/.exec(upper);
+  const perPiece = /UP TO\s+\d+\s+POUNDS\/(\d+)\s+KILOGRAMS/.exec(upper) ?? /UP TO\s+(\d+)\s*KG/.exec(upper);
+  if (pieces) {
+    const count = Number(pieces[1]);
+    const each = perPiece ? `, each up to ${perPiece[1]} kg` : "";
+    return { text: `${prefix}: ${count} piece${count === 1 ? "" : "s"}${each}`, route };
+  }
+  const weight = /(?:-|\s|^)0?(\d{1,3})\s*(?:K|KG|KGS|KILOS?)(?=\b|\/)/.exec(upper);
+  if (weight) return { text: `${prefix}: ${Number(weight[1])} kg`, route };
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+export function looksLikeSabre(raw: string) {
+  return /\b\d{1,2}(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b/.test(raw.toUpperCase());
 }
 
 export function parseSabrePnr(raw: string, options?: { today?: Date }): ParsedPnr {
   const today = options?.today ?? new Date();
-  const warnings: string[] = [];
-  const passengers: PnrPassenger[] = [];
-  const segments: PnrSegment[] = [];
-  const ticketNumbers = new Set<string>();
-  const baggage: { text: string; raw: string }[] = [];
-  const remarks: string[] = [];
-  const unparsedLines: { line: string; reason: string }[] = [];
-  let ticketStatus: string | null = null;
+  const checks: string[] = [];
+  const passengers: ParsedPassenger[] = [];
+  const drafts: SegmentDraft[] = [];
+  const services: ParsedService[] = [];
+  const baggage: ParsedBaggage[] = [];
+  const tickets = new Set<string>();
+  const internal: { kind: string; text: string }[] = [];
+  const nonAirSegments: string[] = [];
+  const unrecognised: string[] = [];
   let recordLocator: string | null = null;
-  let receivedFrom: string | null = null;
+  let locatorProvenance = "pnr" as Provenance;
+  let bookingDate: Date | null = null;
+  let ticketingTimeLimit: string | null = null;
+  let ticketedIndicator: string | null = null;
 
-  const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  let section: Section = "itinerary";
+  let sectionKind = "";
+  let lastSegment: SegmentDraft | null = null;
 
-  lines.forEach(line => {
-    const { body } = stripLineNumber(line);
-    const upper = body.toUpperCase();
+  const lines = raw
+    .replace(/\r\n?/g, "\n")
+    .replace(/[‡§]/g, " ")
+    .split("\n")
+    .map(line => line.replace(/\s+$/, "").toUpperCase())
+    .filter(line => line.trim().length > 0);
 
-    const locator = /^(?:LOC|RECLOC|RECORD\s*LOCATOR)[\s:/]*([A-Z0-9]{6})\b/i.exec(body);
-    if (locator) {
-      recordLocator = locator[1].toUpperCase();
+  lines.forEach((line, lineIndex) => {
+    const trimmed = line.trim();
+
+    // Record locator and booking date from the received-from / history line:
+    // "LON1S.LON1S*AWS 1234/11DEC24 ABCDEF H"
+    const created = /\b\d{4}\/(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})\s+([A-Z]{6})\b(?:\s+[A-Z])?\s*$/.exec(trimmed);
+    if (created) {
+      bookingDate = utcDate(2000 + Number(created[3]), MONTHS[created[2]], Number(created[1]));
+      if (!recordLocator || locatorProvenance === "check") {
+        recordLocator = created[4];
+        locatorProvenance = "pnr";
+      }
+      internal.push({ kind: "Booking history", text: trimmed });
       return;
     }
 
-    if (/^RCVD\b/i.test(body)) {
-      receivedFrom = body.replace(/^RCVD\s*/i, "").trim() || null;
+    const labelled =
+      /(?:RECORD\s*LOCATOR|REC\s*LOC|RECLOC|RLOC|PNR\s*(?:REF(?:ERENCE)?|LOCATOR|NO\.?)?|BOOKING\s*REF(?:ERENCE)?)\s*[:#-]?\s*([A-Z0-9]{6})\b/.exec(trimmed);
+    if (labelled && !/\d{1,2}(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)/.test(labelled[1])) {
+      recordLocator = labelled[1];
+      locatorProvenance = "pnr";
       return;
     }
 
-    if (/^TK\b/i.test(upper)) {
-      const status = /^TK\s+([A-Z]{2,4})\b/i.exec(body);
-      if (status) {
-        ticketStatus = status[1].toUpperCase();
-        readTicketNumbers(body).forEach(number => ticketNumbers.add(number));
+    const header = SECTION_HEADERS.find(([pattern]) => pattern.test(trimmed));
+    if (header) {
+      section = header[1];
+      sectionKind = header[2];
+      lastSegment = null;
+      // Some displays print the first entry on the header line: "TKT/TIME LIMIT 1.TAW15DEC/"
+      const after = trimmed.replace(header[0], "").replace(/^[\s:-]+/, "");
+      if (!after) return;
+      if (section === "internal") {
+        internal.push({ kind: sectionKind, text: after });
         return;
       }
     }
 
-    if (/^RM\b/i.test(upper)) {
-      const text = body.replace(/^RM\s*/i, "").trim();
-      if (text) remarks.push(text);
+    // Baggage lines (from a price quote) can sit anywhere, even under PHONES.
+    const earlyBag = readBaggage(stripItemNumber(trimmed).body);
+    if (earlyBag) {
+      if (!baggage.some(item => item.text === earlyBag.text && item.route === earlyBag.route)) baggage.push(earlyBag);
       return;
     }
 
-    const baggageEntry = readBaggage(body);
-    if (baggageEntry) {
-      baggage.push(baggageEntry);
-      readTicketNumbers(body).forEach(number => ticketNumbers.add(number));
-      return;
-    }
-
-    if (/SSR\s+TKNE|^T\*|^TKT/i.test(upper)) {
-      readTicketNumbers(body).forEach(number => ticketNumbers.add(number));
-      return;
-    }
-
-    if (/^(?:SSR|OS|FQTV|AP|EOT|ET|XT)\b/i.test(upper)) {
-      // Known non-itinerary lines (phones, services, end of transaction).
-      if (/^SSR\b/i.test(upper) && !/SSR\s+(?:BAGR|TKNE)/.test(upper)) {
-        unparsedLines.push({ line, reason: "Service line kept in the PNR but not needed in the flight summary." });
+    if (section === "internal") {
+      const segmentShaped = SEGMENT_HEAD.test(stripItemNumber(trimmed).body);
+      if (!segmentShaped && (/^\d{1,3}\./.test(trimmed) || !looksLikeNameLine(trimmed))) {
+        internal.push({ kind: sectionKind, text: trimmed });
+        return;
       }
-      return;
     }
 
-    const passenger = parsePassenger(line, body);
-    if (passenger) {
-      passengers.push(passenger);
-      return;
-    }
-
-    const draft = parseSegmentBody(body);
-    if (draft) {
-      const segmentWarnings: string[] = [];
-      const departureDate = resolveDate(draft.departureDate, today, segmentWarnings);
-      let arrivalDate: string | null = null;
-      if (draft.arrivalDate) {
-        arrivalDate = resolveDate(draft.arrivalDate, today, segmentWarnings);
-      } else if (departureDate) {
-        if (draft.dayOffset !== 0) {
-          arrivalDate = addDays(departureDate, draft.dayOffset);
-          segmentWarnings.push(`Arrival date not stated — calculated as ${draft.dayOffset > 0 ? "the next day" : "the previous day"} from the time shown.`);
-        } else if (draft.departureTime && draft.arrivalTime && draft.arrivalTime < draft.departureTime) {
-          arrivalDate = addDays(departureDate, 1);
-          segmentWarnings.push("Arrival appears to be the next day — calculated from the times shown.");
-        } else {
-          arrivalDate = departureDate;
-        }
+    if (looksLikeNameLine(trimmed)) {
+      const found = parseNameLine(trimmed, checks);
+      if (found.length) {
+        passengers.push(...found);
+        section = "itinerary";
+        lastSegment = null;
+        return;
       }
+    }
 
-      if (!draft.departureTime) segmentWarnings.push("Departure time not stated in the PNR.");
-      if (!draft.arrivalTime) segmentWarnings.push("Arrival time not stated in the PNR.");
-      if (!draft.statusCode) segmentWarnings.push("Flight status not stated in the PNR.");
+    const { number, body } = stripItemNumber(trimmed);
 
-      const departure = place(draft.departureCode);
-      const arrival = place(draft.arrivalCode);
-      if (!departure.city) segmentWarnings.push(`Airport ${draft.departureCode} is not in the airport list — city name unavailable.`);
-      if (!arrival.city) segmentWarnings.push(`Airport ${draft.arrivalCode} is not in the airport list — city name unavailable.`);
+    // Ticketing: TAW (time limit) and T- (ticketed) entries, ticket numbers.
+    const timeLimit = /^(?:\d)?TAW\s*(?:[A-Z0-9]{3,5}\s+)?(\d{1,2}(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC))/.exec(body);
+    if (timeLimit) {
+      ticketingTimeLimit = timeLimit[1];
+      return;
+    }
+    if (/^T-\d{1,2}(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)/.test(body) || /^TKT-?OK\b|^T-OK\b/.test(body)) {
+      ticketedIndicator = body;
+      return;
+    }
+    if (/^(?:TE|TKT|ETKT|E-TKT|TICKET)\b|^TKT\s*NBR|ELECTRONIC TICKET/.test(body) || (section === "ticketing" && readTicketNumbers(body).length)) {
+      const numbers = readTicketNumbers(body);
+      if (numbers.length) {
+        numbers.forEach(value => tickets.add(value));
+        return;
+      }
+      if (section === "ticketing") {
+        internal.push({ kind: "Ticketing", text: body });
+        return;
+      }
+    }
 
-      segments.push({
-        index: segments.length + 1,
-        airlineCode: draft.airlineCode,
-        airlineName: AIRLINE_NAMES[draft.airlineCode] ?? null,
-        flightNumber: draft.flightNumber,
-        bookingClass: draft.bookingClass,
-        departure: { ...departure, date: departureDate, time: draft.departureTime },
-        arrival: { ...arrival, date: arrivalDate, time: draft.arrivalTime },
-        statusCode: draft.statusCode,
-        statusLabel: draft.statusCode ? STATUS_LABELS[draft.statusCode] ?? null : null,
-        raw: line,
-        warnings: Array.from(new Set(segmentWarnings)),
-      });
+    // SSR / OSI
+    if (/^SSR/.test(body)) {
+      const result = readService(body);
+      if (result) {
+        result.tickets.forEach(value => tickets.add(value));
+        if (result.service) services.push(result.service);
+        return;
+      }
+    }
+    if (/^OSI\b/.test(body) || /^3OSI/.test(body)) {
+      internal.push({ kind: "OSI", text: body });
+      return;
+    }
+    if (/^(?:RM|5\.|H-|AP\b|9|FQTV|FF|CTC|PE\b|EMAIL)/.test(body) && !SEGMENT_HEAD.test(body)) {
+      internal.push({ kind: "Agency data", text: body });
       return;
     }
 
-    // A bare 6-character locator line is ambiguous, so it is reported rather than guessed.
-    if (/^[A-Z0-9]{6}$/.test(upper) && /\d/.test(upper)) {
-      unparsedLines.push({ line, reason: "Could be a booking reference, but that is not certain — check it." });
+    const bag = readBaggage(body);
+    if (bag) {
+      if (!baggage.some(item => item.text === bag.text && item.route === bag.route)) baggage.push(bag);
       return;
     }
 
-    unparsedLines.push({ line, reason: "This line was not recognised as a passenger, flight or known Sabre field." });
+    if (/^(?:ARNK|OTH|HHL|HTL|CAR|CCR|TUR|INS|SUR|MIS)\b/.test(body)) {
+      nonAirSegments.push(body);
+      lastSegment = null;
+      return;
+    }
+
+    if (section !== "ticketing" && section !== "facts") {
+      const segment = parseSegment(body, number);
+      if (segment) {
+        drafts.push(segment);
+        lastSegment = segment;
+        section = "itinerary";
+        return;
+      }
+    }
+
+    if (lastSegment && number === null && applySegmentDetail(lastSegment, body)) return;
+
+    if (section === "pricing" || section === "ticketing" || section === "facts") {
+      internal.push({ kind: section === "pricing" ? "Pricing" : section === "ticketing" ? "Ticketing" : "General facts", text: body });
+      return;
+    }
+
+    if (lineIndex === 0 && /^[A-Z]{6}$/.test(body)) {
+      recordLocator = body;
+      locatorProvenance = "check";
+      return;
+    }
+
+    if (/^\s*$|^\*|^EOT|^PRICE QUOTE RECORD|^PASSENGER EMAIL DATA|^PQ RECORD|^NO NAMES/.test(body)) {
+      internal.push({ kind: "Display", text: body });
+      return;
+    }
+
+    unrecognised.push(trimmed);
   });
 
-  if (!passengers.length) warnings.push("No passenger names were recognised in this PNR.");
-  if (!segments.length) warnings.push("No flight segments were recognised in this PNR.");
-  if (ticketStatus === null && ticketNumbers.size === 0) {
-    warnings.push("No ticketing information found — the booking status shown is not a ticket status.");
+  resolveSegmentDates(drafts, bookingDate ?? today, Boolean(bookingDate));
+
+  const seatHolders = passengers.filter(passenger => passenger.type !== "infant").length;
+  drafts.forEach(segment => {
+    if (segment.seatCount !== null && seatHolders > 0 && segment.seatCount !== seatHolders) {
+      segment.checks.push(
+        `The PNR holds ${segment.seatCount} seat${segment.seatCount === 1 ? "" : "s"} on this flight but lists ${seatHolders} passenger${seatHolders === 1 ? "" : "s"} who need a seat.`,
+      );
+    }
+  });
+
+  if (!passengers.length) checks.push("No passenger names were found in this PNR.");
+  if (!drafts.length) checks.push("No flights were found in this PNR.");
+  if (recordLocator && locatorProvenance === "check") {
+    checks.push(`“${recordLocator}” on the first line was read as the booking reference — check it.`);
+  }
+  if (!recordLocator && drafts.length) checks.push("No booking reference was found in the PNR.");
+  if (ticketingTimeLimit && !tickets.size) {
+    checks.push(`Ticketing time limit ${ticketingTimeLimit} found — this is a deadline, not a ticket. No ticket numbers are in the PNR.`);
+  }
+  if (!tickets.size && !ticketingTimeLimit && !ticketedIndicator && drafts.length) {
+    checks.push("No ticketing information found — a confirmed flight does not mean a ticket has been issued.");
+  }
+  if (ticketedIndicator && !tickets.size) {
+    checks.push("The PNR shows a ticketing entry, but no ticket numbers — add them if the customer needs them.");
+  }
+  services.forEach(service => {
+    if (!service.confirmed) {
+      checks.push(`${service.label} is ${service.statusCode ? `status ${service.statusCode}` : "without a status"} — it will show as requested, not confirmed.`);
+    }
+  });
+  if (nonAirSegments.length) {
+    checks.push(`${nonAirSegments.length} non-flight segment${nonAirSegments.length === 1 ? "" : "s"} (e.g. ARNK, hotel, car) left out of the itinerary.`);
   }
 
+  const segments: ParsedSegment[] = drafts.map(draft => {
+    const { departureToken: _d, arrivalToken: _a, dayOffset: _o, weekday: _w, ...segment } = draft;
+    return segment;
+  });
+
   return {
+    format: "sabre",
+    recordLocator,
     passengers,
     segments,
-    ticketNumbers: [...ticketNumbers],
-    ticketStatus,
+    services,
     baggage,
-    recordLocator,
-    receivedFrom,
-    remarks,
-    unparsedLines,
-    warnings,
-    raw,
+    ticketNumbers: [...tickets],
+    ticketingTimeLimit,
+    ticketedIndicator,
+    internal,
+    nonAirSegments,
+    unrecognised,
+    checks,
   };
 }

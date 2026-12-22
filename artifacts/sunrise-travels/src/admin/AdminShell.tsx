@@ -42,10 +42,10 @@ const NAV: NavItem[] = [
     match: (path: string) => path.startsWith("/admin/enquiries"),
   },
   {
-    href: "/admin/pnr-converter",
+    href: "/admin/pnr",
     label: "PNR Converter",
     short: "PNR",
-    description: "Turn a Sabre PNR into a customer summary",
+    description: "Turn Sabre PNRs into a branded itinerary",
     icon: Plane,
     match: (path: string) => path.startsWith("/admin/pnr"),
   },
