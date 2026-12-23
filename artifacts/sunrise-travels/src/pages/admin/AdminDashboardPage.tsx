@@ -1,23 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import {
-  AlertTriangle, CalendarClock, CheckCircle2, ChevronRight, CircleSlash, Clock3,
-  Inbox, MessageSquareQuote, Package, Plane, Plus, RefreshCw,
-} from "lucide-react";
+import { CalendarClock, CheckCircle2, ChevronRight, Hourglass, Inbox, Package, Plane, Plus, RefreshCw, Sparkles } from "lucide-react";
 import { useAdmin } from "@/admin/AdminProvider";
 import { errorMessage, rest } from "@/admin/api";
 import { listEnquiries } from "@/admin/enquiries";
 import {
-  EmptyState, ErrorBanner, LoadingBlock, SectionCard, StatCard, StatusBadge,
+  EmptyState, ErrorBanner, LoadingBlock, ProgressBadge, SectionCard, StatCard,
   primaryButtonClass, secondaryButtonClass,
 } from "@/admin/enquiry-ui";
 import { followUpLabel, formatDateOnly, formatDateTime, isOverdue } from "@/admin/format";
+import { SetupNotice, needsEnquiryUpdate } from "@/admin/SetupNotice";
 import type { Enquiry } from "@/admin/types";
 
 type PackageRow = { id: string; status: string };
 
 export default function AdminDashboardPage() {
-  const { token, staff, isAdmin } = useAdmin();
+  const { token, staff } = useAdmin();
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [packages, setPackages] = useState<PackageRow[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,32 +42,31 @@ export default function AdminDashboardPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const live = useMemo(() => enquiries.filter(row => !row.archived_at), [enquiries]);
   const stats = useMemo(() => {
-    const count = (value: Enquiry["status"]) => enquiries.filter(row => row.status === value).length;
-    const open = enquiries.filter(row => row.status !== "Confirmed" && row.status !== "Lost");
-    const due = open.filter(row => row.next_follow_up_at && new Date(row.next_follow_up_at).getTime() <= Date.now());
+    const count = (value: Enquiry["progress"]) => live.filter(row => row.progress === value).length;
+    const due = live.filter(row => row.progress === "Follow-up due");
     return {
-      total: enquiries.length,
-      new: count("New"),
-      pending: count("Pending"),
-      quoted: count("Quoted"),
-      confirmed: count("Confirmed"),
-      lost: count("Lost"),
+      open: live.filter(row => !["Closed", "Completed", "Booked"].includes(row.progress)).length,
+      new: count("New enquiry"),
+      awaiting: count("Awaiting customer"),
+      booked: count("Booked"),
       followUps: due.length,
-      overdue: due.filter(row => row.next_follow_up_at && isOverdue(row.next_follow_up_at)).length,
+      overdue: due.filter(row => isOverdue(row.next_follow_up_at)).length,
     };
-  }, [enquiries]);
+  }, [live]);
 
+  const me = staff?.user_id;
   const followUps = useMemo(
-    () => enquiries
-      .filter(row => row.next_follow_up_at && row.status !== "Confirmed" && row.status !== "Lost")
+    () => live
+      .filter(row => row.next_follow_up_at && row.next_follow_up_agent_id === me)
       .sort((a, b) => (a.next_follow_up_at ?? "").localeCompare(b.next_follow_up_at ?? ""))
       .slice(0, 6),
-    [enquiries],
+    [live, me],
   );
 
   const recent = useMemo(
-    () => [...enquiries].sort((a, b) => b.date_received.localeCompare(a.date_received)).slice(0, 6),
+    () => [...live].sort((a, b) => b.date_received.localeCompare(a.date_received)).slice(0, 6),
     [enquiries],
   );
 
@@ -83,9 +80,7 @@ export default function AdminDashboardPage() {
           <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-800">Dashboard</p>
           <h1 className="mt-1 font-heading text-3xl font-semibold sm:text-4xl">Welcome back, {firstName}</h1>
           <p className="mt-2 text-sm text-slate-500">
-            {isAdmin
-              ? "Everything happening across the agency, in one place."
-              : "Your enquiries, follow-ups and the agency tools you need."}
+            Your follow-ups, the latest enquiries and the agency tools you need.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -93,37 +88,35 @@ export default function AdminDashboardPage() {
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
           </button>
           <Link href="/admin/enquiries/new" className={primaryButtonClass}>
-            <Plus className="h-4 w-4" /> New Enquiry
+            <Plus className="h-4 w-4" /> New enquiry
           </Link>
         </div>
       </div>
 
-      <ErrorBanner message={error} onDismiss={() => setError("")} />
+      {needsEnquiryUpdate(error) ? <SetupNotice onRetry={() => void load()} /> : <ErrorBanner message={error} onDismiss={() => setError("")} />}
 
       {loading && !enquiries.length ? (
         <LoadingBlock label="Loading your dashboard…" />
       ) : (
         <>
-          <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-            <StatCard label="Total enquiries" value={stats.total} icon={<Inbox className="h-4 w-4" />} tone="neutral" />
-            <StatCard label="New" value={stats.new} icon={<AlertTriangle className="h-4 w-4" />} tone="sky" />
-            <StatCard label="Pending" value={stats.pending} icon={<Clock3 className="h-4 w-4" />} tone="amber" />
-            <StatCard label="Quotes sent" value={stats.quoted} icon={<MessageSquareQuote className="h-4 w-4" />} tone="indigo" />
-            <StatCard label="Confirmed" value={stats.confirmed} icon={<CheckCircle2 className="h-4 w-4" />} tone="emerald" />
-            <StatCard label="Lost" value={stats.lost} icon={<CircleSlash className="h-4 w-4" />} tone="slate" />
+          <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            <StatCard label="Open enquiries" value={stats.open} icon={<Inbox className="h-4 w-4" />} tone="neutral" />
+            <StatCard label="Not contacted yet" value={stats.new} icon={<Sparkles className="h-4 w-4" />} tone="sky" />
             <StatCard
               label="Follow-ups due"
               value={stats.followUps}
               hint={stats.overdue ? `${stats.overdue} overdue` : undefined}
               icon={<CalendarClock className="h-4 w-4" />}
-              tone="rose"
+              tone="amber"
             />
+            <StatCard label="Awaiting customer" value={stats.awaiting} icon={<Hourglass className="h-4 w-4" />} tone="slate" />
+            <StatCard label="Booked" value={stats.booked} icon={<CheckCircle2 className="h-4 w-4" />} tone="emerald" />
           </div>
 
           <div className="grid gap-5 xl:grid-cols-2">
             <SectionCard
-              title="Follow-ups"
-              description="Customers waiting to hear back from you"
+              title="My follow-ups"
+              description="Customers you are responsible for contacting next"
               action={
                 <Link href="/admin/enquiries" className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:text-emerald-950">
                   All enquiries <ChevronRight className="h-3.5 w-3.5" />
@@ -141,7 +134,7 @@ export default function AdminDashboardPage() {
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium text-slate-900">{row.customer_name}</span>
                           <span className="block text-xs text-slate-500">
-                            {row.reference} · {formatDateTime(row.next_follow_up_at)}
+                            {row.next_follow_up_action} · {formatDateTime(row.next_follow_up_at)}
                           </span>
                         </span>
                         <span
@@ -159,8 +152,8 @@ export default function AdminDashboardPage() {
                 </ul>
               ) : (
                 <EmptyState
-                  title="No follow-ups scheduled"
-                  description="When you set a follow-up date on an enquiry it appears here."
+                  title="Nothing for you to follow up"
+                  description="Follow-ups you are responsible for appear here."
                 />
               )}
             </SectionCard>
@@ -188,7 +181,7 @@ export default function AdminDashboardPage() {
                             {row.reference} · {row.enquiry_type} · {formatDateOnly(row.date_received)}
                           </span>
                         </span>
-                        <StatusBadge status={row.status} size="sm" />
+                        <ProgressBadge progress={row.progress} followUpAt={row.next_follow_up_at} />
                       </Link>
                     </li>
                   ))}
@@ -197,7 +190,7 @@ export default function AdminDashboardPage() {
                 <EmptyState
                   title="No enquiries yet"
                   description="Website enquiries and manual enquiries will appear here."
-                  action={<Link href="/admin/enquiries/new" className={primaryButtonClass}>+ New Enquiry</Link>}
+                  action={<Link href="/admin/enquiries/new" className={primaryButtonClass}>+ New enquiry</Link>}
                 />
               )}
             </SectionCard>

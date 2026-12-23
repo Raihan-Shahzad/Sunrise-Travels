@@ -54,7 +54,7 @@ function PasswordField({
 }
 
 export default function AgentProfilePage() {
-  const { token, staff, isAdmin, refreshProfile } = useAdmin();
+  const { token, staff, refreshProfile } = useAdmin();
 
   const [fullName, setFullName] = useState(staff?.full_name ?? "");
   const [phone, setPhone] = useState(staff?.phone ?? "");
@@ -160,7 +160,7 @@ export default function AgentProfilePage() {
           <p className="mt-0.5 text-sm text-slate-500">{staff?.email ?? "No email address on file"}</p>
         </div>
         <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
-          <ShieldCheck className="h-3.5 w-3.5" /> {isAdmin ? "Administrator" : "Agent"}
+          <ShieldCheck className="h-3.5 w-3.5" /> Agent
         </span>
       </section>
 

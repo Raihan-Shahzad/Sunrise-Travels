@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, Loader2, Save, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, Loader2, Save } from "lucide-react";
 import { useAdmin } from "@/admin/AdminProvider";
 import { errorMessage } from "@/admin/api";
 import { createEnquiry } from "@/admin/enquiries";
@@ -8,10 +8,7 @@ import {
   ErrorBanner, SectionCard, inputClass, labelClass, primaryButtonClass, secondaryButtonClass,
 } from "@/admin/enquiry-ui";
 import { toDateTimeInput } from "@/admin/format";
-import {
-  ENQUIRY_SOURCES, ENQUIRY_STATUSES, ENQUIRY_TYPES,
-  type NewEnquiryValues,
-} from "@/admin/types";
+import { ENQUIRY_SOURCES, ENQUIRY_TYPES, type NewEnquiryValues } from "@/admin/types";
 import { useToast } from "@/hooks/use-toast";
 
 function Field({ label, hint, children, wide }: { label: string; hint?: string; children: ReactNode; wide?: boolean }) {
@@ -25,7 +22,7 @@ function Field({ label, hint, children, wide }: { label: string; hint?: string; 
 }
 
 export default function NewEnquiryPage() {
-  const { token, staff, agents, isAdmin } = useAdmin();
+  const { token, staff, agents } = useAdmin();
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
@@ -45,9 +42,8 @@ export default function NewEnquiryPage() {
     travellers: "1",
     requirements: "",
     initial_message: "",
-    assigned_agent_id: staff?.user_id ?? "",
+    received_by_id: staff?.user_id ?? "",
     date_received: toDateTimeInput(new Date()),
-    status: "New",
   }));
 
   function update<K extends keyof NewEnquiryValues>(key: K, value: NewEnquiryValues[K]) {
@@ -90,16 +86,16 @@ export default function NewEnquiryPage() {
         </Link>
         <h1 className="mt-2 font-heading text-3xl font-semibold sm:text-4xl">New enquiry</h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-500">
-          Use this for a phone call, a walk-in customer, a direct WhatsApp message or any other enquiry that did not come
-          through the website.
+          For a phone call, walk-in, WhatsApp message or any enquiry that did not come through the website. Only the
+          name and phone number are needed now.
         </p>
       </div>
 
       <ErrorBanner message={error} onDismiss={() => setError("")} />
 
-      <form onSubmit={handleSubmit} className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <form onSubmit={handleSubmit} className="max-w-3xl">
         <div className="space-y-5">
-          <SectionCard title="Customer information" description="Who is the enquiry for?">
+          <SectionCard title="Customer">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Full name *" wide>
                 <input
@@ -144,7 +140,7 @@ export default function NewEnquiryPage() {
             </div>
           </SectionCard>
 
-          <SectionCard title="Enquiry information" description="What has the customer asked for?">
+          <SectionCard title="What they asked for">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Enquiry type *">
                 <select className={inputClass} value={values.enquiry_type} onChange={event => update("enquiry_type", event.target.value as NewEnquiryValues["enquiry_type"])}>
@@ -171,11 +167,6 @@ export default function NewEnquiryPage() {
               <Field label="Number of travellers">
                 <input type="number" min={1} className={inputClass} value={values.travellers} onChange={event => update("travellers", event.target.value)} />
               </Field>
-              <Field label="Initial status">
-                <select className={inputClass} value={values.status} onChange={event => update("status", event.target.value as NewEnquiryValues["status"])}>
-                  {ENQUIRY_STATUSES.map(value => <option key={value} value={value}>{value}</option>)}
-                </select>
-              </Field>
               <Field label="Additional requirements" wide>
                 <textarea
                   className={`${inputClass} min-h-[80px]`}
@@ -195,38 +186,33 @@ export default function NewEnquiryPage() {
             </div>
           </SectionCard>
 
-          <SectionCard title="Assignment" description="Who is dealing with this enquiry?">
+          <SectionCard title="Who took the enquiry">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="Assigned agent"
-                hint={isAdmin ? "Administrators can reassign this later." : "New enquiries are assigned to your account automatically."}
-              >
-                {isAdmin ? (
-                  <select className={inputClass} value={values.assigned_agent_id} onChange={event => update("assigned_agent_id", event.target.value)}>
-                    <option value="">Unassigned</option>
-                    {agents.map(member => (
-                      <option key={member.user_id} value={member.user_id}>
-                        {member.full_name}{member.user_id === staff?.user_id ? " (you)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input className={inputClass} value={staff?.full_name ?? "You"} readOnly disabled />
-                )}
+              <Field label="Received by" hint="The person who first spoke to the customer, if it was not you.">
+                <select className={inputClass} value={values.received_by_id} onChange={event => update("received_by_id", event.target.value)}>
+                  {agents.map(member => (
+                    <option key={member.user_id} value={member.user_id}>
+                      {member.full_name}{member.user_id === staff?.user_id ? " (you)" : ""}
+                    </option>
+                  ))}
+                  {!agents.some(member => member.user_id === staff?.user_id) && staff && (
+                    <option value={staff.user_id}>{staff.full_name} (you)</option>
+                  )}
+                </select>
               </Field>
               <Field label="Date received">
                 <input
                   type="datetime-local"
                   className={inputClass}
                   value={values.date_received}
+                  max={toDateTimeInput(new Date())}
                   onChange={event => update("date_received", event.target.value)}
                 />
               </Field>
             </div>
-            <p className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" />
-              Created by <strong className="font-semibold">{staff?.full_name ?? "your account"}</strong> — recorded automatically from
-              your signed-in account.
+            <p className="mt-3 text-xs text-slate-500">
+              Saved as created by <span className="font-semibold text-slate-700">{staff?.full_name ?? "your account"}</span>.
+              Everyone can pick up the enquiry from here; each call, appointment and quotation records who handled it.
             </p>
           </SectionCard>
 
@@ -239,26 +225,6 @@ export default function NewEnquiryPage() {
           </div>
         </div>
 
-        <aside className="space-y-4 xl:sticky xl:top-24">
-          <section className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-5">
-            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-emerald-800">
-              <Sparkles className="h-4 w-4" /> Good to know
-            </p>
-            <ul className="mt-3 space-y-2.5 text-xs leading-5 text-slate-600">
-              <li>• A unique reference number is created automatically.</li>
-              <li>• Only the name and phone number are required — you can add the rest later.</li>
-              <li>• Interactions and quotations you add are kept permanently in the record.</li>
-              <li>• Internal costs are never shown in customer messages.</li>
-            </ul>
-          </section>
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 text-xs leading-5 text-slate-500">
-            <p className="font-semibold text-slate-700">Website enquiries</p>
-            <p className="mt-1">
-              Enquiries submitted on the website are saved automatically with the source “Online” and appear here without any
-              action from you.
-            </p>
-          </section>
-        </aside>
       </form>
     </div>
   );

@@ -89,7 +89,7 @@ function NavLink({ item, active, compact }: { item: NavItem; active: boolean; co
 }
 
 export default function AdminShell({ children }: { children: ReactNode }) {
-  const { token, staff, checking, error, clearError, signOut, isAdmin } = useAdmin();
+  const { token, staff, checking, error, clearError, signOut } = useAdmin();
   const [path] = useLocation();
 
   if (checking && !token) {
@@ -140,7 +140,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-white">{staff?.full_name ?? "Administrator"}</span>
               <span className="block text-[10px] uppercase tracking-[.16em] text-emerald-200/60">
-                {isAdmin ? "Administrator" : "Agent"} · My profile
+                Agent · My profile
               </span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-emerald-200/60" />

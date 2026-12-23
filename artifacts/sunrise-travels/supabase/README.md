@@ -18,6 +18,27 @@ The script is safe to re-run. Until it has been applied:
   WhatsApp link instead);
 - the staff picker only shows the signed-in account.
 
+## Enquiry refinement (run third)
+
+After the two earlier files, run `migrations/20261223120000_enquiry_refinement.sql`
+in the SQL Editor the same way. It is safe to re-run and keeps all existing
+enquiries, interactions, prices and follow-ups (old quote prices, costs and
+follow-up dates are copied into the new tables). It adds:
+
+| Object | Purpose |
+| --- | --- |
+| `enquiries.created_by_*`, `received_by_*` | Who logged the enquiry and who took it, with a name snapshot that survives renames. |
+| `enquiry_quotations`, `enquiry_quotation_costs` | Quotes linked to the interaction they were given in; costs in a separate table only cost-permitted agents can read. |
+| `enquiry_pnrs` | Any number of PNRs per quote, each with who quoted it. |
+| `enquiry_follow_ups` | Follow-ups with a responsible agent; completing, rescheduling, handing over or cancelling keeps the history. |
+| `record_enquiry_interaction(...)` | Saves an interaction with its optional quote, PNRs and next follow-up in one step, as the signed-in agent. |
+| `set_enquiry_stage(...)` | Confirm booking, undo booking, complete, close, reopen, archive and restore (reasons required where it matters). |
+| `enquiry_overview` | The list view: progress and next action are worked out from the activity, not set by hand. |
+
+Interactions, quotes, PNRs and history entries cannot be edited or deleted.
+Assignment and the manual status are no longer used; the old columns stay for
+compatibility.
+
 ## What it adds
 
 | Object | Purpose |
@@ -31,18 +52,19 @@ The script is safe to re-run. Until it has been applied:
 
 Money is stored as `numeric(12,2)`; dates as `date`; timestamps as `timestamptz`.
 
-## Staff roles
+## Staff
 
-`public.admin_users` gains `full_name`, `email` and `role` columns. Existing
-rows are set to `admin`, so current access keeps working.
+Everyone signed in to the admin area is an agent and sees every enquiry. The
+old `role` column is kept only so older data keeps working; the app never shows
+or uses it.
+
+Internal costs and profit are visible to accounts with
+`admin_users.can_view_costs = true` (everyone, by default). To hide them from
+someone, change it in the SQL Editor — agents cannot change it themselves:
 
 ```sql
--- make someone an agent: they only see enquiries assigned to them or created by them
-update public.admin_users set role = 'agent', full_name = 'Bilal Ahmed' where user_id = '<uuid>';
+update public.admin_users set can_view_costs = false where user_id = '<uuid>';
 ```
-
-Administrators can see every enquiry, reassign enquiries and delete them.
-Agents can see, update and add interactions to their own enquiries only.
 
 ## What the database enforces (not just the interface)
 

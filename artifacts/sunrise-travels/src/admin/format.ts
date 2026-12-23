@@ -91,3 +91,27 @@ export function initials(name: string) {
   if (!parts.length) return "?";
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
+
+const CURRENCY_SYMBOL: Record<string, string> = { GBP: "£", USD: "$", EUR: "€" };
+
+/** "£650.00", or "SAR 2,400.00" for currencies without a common symbol. */
+export function formatAmount(value: number | string | null | undefined, currency = "GBP") {
+  if (value === null || value === undefined || value === "") return "—";
+  const amount = Number(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const symbol = CURRENCY_SYMBOL[currency];
+  return symbol ? `${symbol}${amount}` : `${currency} ${amount}`;
+}
+
+/** "Today, 14:30", "Yesterday, 09:10" or "12 Jan 2027, 10:30". */
+export function formatWhen(value: string | null | undefined) {
+  const date = parse(value);
+  if (!date) return "—";
+  const today = new Date();
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((startOfDay(date) - startOfDay(today)) / 86_400_000);
+  const time = timeFormatter.format(date);
+  if (diff === 0) return `Today, ${time}`;
+  if (diff === -1) return `Yesterday, ${time}`;
+  if (diff === 1) return `Tomorrow, ${time}`;
+  return dateTimeFormatter.format(date);
+}

@@ -9,6 +9,8 @@ type AdminContextValue = {
   staff: StaffMember | null;
   agents: StaffMember[];
   isAdmin: boolean;
+  /** Whether this account may see internal costs and profit. */
+  canViewCosts: boolean;
   /** True while the saved session is being checked on first load. */
   checking: boolean;
   error: string;
@@ -30,6 +32,7 @@ type AdminRow = {
   full_name?: string | null;
   phone?: string | null;
   role?: string | null;
+  can_view_costs?: boolean | null;
 };
 
 function toStaffMember(userId: string, email: string | undefined, row: AdminRow | undefined): StaffMember {
@@ -39,6 +42,7 @@ function toStaffMember(userId: string, email: string | undefined, row: AdminRow 
     full_name: row?.full_name?.trim() || row?.email || email || "Staff member",
     phone: row?.phone ?? null,
     role: row?.role === "agent" ? "agent" : "admin",
+    can_view_costs: row?.can_view_costs !== false,
   };
 }
 
@@ -151,6 +155,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     staff,
     agents,
     isAdmin: staff?.role === "admin",
+    canViewCosts: staff?.can_view_costs !== false,
     checking,
     error,
     setupRequired,
