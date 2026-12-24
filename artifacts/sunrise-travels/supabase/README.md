@@ -4,14 +4,28 @@ The admin Enquiry Management section and the website enquiry forms use the
 existing Supabase project. This folder holds the SQL that adds their tables,
 access rules and audit triggers.
 
-## Apply the migration
+## Apply the migrations
 
-Run `migrations/20261221120000_enquiry_management.sql` once against the project:
+Run the files in `migrations/` in date order:
 
-- **Supabase dashboard:** open *SQL Editor*, paste the whole file and run it.
-- **Supabase CLI:** `supabase db push` (or `psql "$DATABASE_URL" -f migrations/20261221120000_enquiry_management.sql`).
+1. `20261220120000_remove_earlier_setup.sql` — clears the enquiry tables left by
+   the earlier one-off `sunrise-travels-admin-setup.sql` script, which used
+   different column names (`assigned_to` instead of `assigned_agent_id`, and so
+   on). Without this step the next file fails with
+   `column "assigned_agent_id" does not exist`. Empty old tables are dropped;
+   if they hold rows they are renamed to `legacy_*` instead. Does nothing on a
+   database that never ran the old script.
+2. `20261221120000_enquiry_management.sql`
+3. `20261222120000_agent_profile.sql`
+4. `20261223120000_enquiry_refinement.sql`
 
-The script is safe to re-run. Until it has been applied:
+`setup_all.sql` is the four files joined together, so it can be pasted into the
+SQL Editor in one go.
+
+- **Supabase dashboard:** open *SQL Editor*, paste `setup_all.sql` (or each file in turn) and run it.
+- **Supabase CLI:** `supabase db push`.
+
+Every file is safe to re-run. Until it has been applied:
 
 - the enquiry screens show a setup warning instead of data;
 - the website forms cannot save an enquiry (the customer is offered the
