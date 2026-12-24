@@ -57,7 +57,6 @@ export default function AgentProfilePage() {
   const { token, staff, refreshProfile } = useAdmin();
 
   const [fullName, setFullName] = useState(staff?.full_name ?? "");
-  const [phone, setPhone] = useState(staff?.phone ?? "");
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [profileSaved, setProfileSaved] = useState("");
@@ -71,8 +70,7 @@ export default function AgentProfilePage() {
 
   useEffect(() => {
     setFullName(staff?.full_name ?? "");
-    setPhone(staff?.phone ?? "");
-  }, [staff?.full_name, staff?.phone]);
+  }, [staff?.full_name]);
 
   async function saveProfile(event: FormEvent) {
     event.preventDefault();
@@ -81,7 +79,7 @@ export default function AgentProfilePage() {
     setProfileError("");
     setProfileSaved("");
     try {
-      await rpc("update_own_profile", { p_full_name: fullName.trim(), p_phone: phone.trim() || null }, token);
+      await rpc("update_own_profile", { p_full_name: fullName.trim(), p_phone: staff?.phone ?? null }, token);
       await refreshProfile();
       setProfileSaved("Your profile has been updated.");
     } catch (e) {
@@ -182,19 +180,6 @@ export default function AgentProfilePage() {
               />
             </div>
 
-            <div>
-              <label className={labelClass} htmlFor="profile-phone">Phone number</label>
-              <input
-                id="profile-phone"
-                className={inputClass}
-                type="tel"
-                autoComplete="tel"
-                maxLength={40}
-                placeholder="e.g. 07700 900123"
-                value={phone}
-                onChange={event => setPhone(event.target.value)}
-              />
-            </div>
 
             <div>
               <label className={labelClass} htmlFor="profile-email">Email address</label>
@@ -209,7 +194,7 @@ export default function AgentProfilePage() {
                 <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               </div>
               <p className="mt-1 text-xs text-slate-500">
-                Your email address is managed by your login and can only be changed by an administrator.
+                Your email address is managed by your login and is changed in Supabase.
               </p>
             </div>
 
