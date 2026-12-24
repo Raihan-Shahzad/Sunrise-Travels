@@ -8,104 +8,95 @@ access rules and audit triggers.
 
 Run the files in `migrations/` in date order:
 
-1. `20261220120000_remove_earlier_setup.sql` — clears the enquiry tables left by
-   the earlier one-off `sunrise-travels-admin-setup.sql` script, which used
-   different column names (`assigned_to` instead of `assigned_agent_id`, and so
-   on). Without this step the next file fails with
-   `column "assigned_agent_id" does not exist`. Empty old tables are dropped;
-   if they hold rows they are renamed to `legacy_*` instead. Does nothing on a
-   database that never ran the old script.
-2. `20261221120000_enquiry_management.sql`
-3. `20261222120000_agent_profile.sql`
-4. `20261223120000_enquiry_refinement.sql`
+1. `20261221120000_enquiry_management.sql`
+2. `20261222120000_agent_profile.sql`
+3. `20261223120000_enquiry_refinement.sql`
 
-`setup_all.sql` is the four files joined together, so it can be pasted into the
-SQL Editor in one go.
+`setup_all.sql` is the three files joined together, so it can be pasted into
+the SQL Editor in one go.
 
-- **Supabase dashboard:** open *SQL Editor*, paste `setup_all.sql` (or each file in turn) and run it.
+- **Supabase dashboard:** open *SQL Editor*, paste `setup_all.sql` and run it.
 - **Supabase CLI:** `supabase db push`.
 
-Every file is safe to re-run. Until it has been applied:
+Every file is safe to re-run and keeps existing data. Each runs in a single
+transaction: if anything fails, nothing is changed.
 
-- the enquiry screens show a setup warning instead of data;
-- the website forms cannot save an enquiry (the customer is offered the
-  WhatsApp link instead);
-- the staff picker only shows the signed-in account.
+> The earlier `20261220120000_remove_earlier_setup.sql` has been withdrawn. It
+> dropped or renamed tables, which is not acceptable on the live database. Do
+> not run it, and do not re-run the old one-off `sunrise-travels-admin-setup.sql`.
 
-## Enquiry refinement (run third)
+### The live database
 
-After the two earlier files, run `migrations/20261223120000_enquiry_refinement.sql`
-in the SQL Editor the same way. It is safe to re-run and keeps all existing
-enquiries, interactions, prices and follow-ups (old quote prices, costs and
-follow-up dates are copied into the new tables). It adds:
+The live project also holds tables from the old one-off admin setup script
+(`st_*` functions and triggers, older layouts of `enquiry_quotations`,
+`enquiry_quotation_costs`, `enquiry_follow_ups`, `enquiry_issues`,
+`enquiry_audit_log`, `retention_settings`). The refinement migration adapts
+them in place:
+
+- adds the new columns and copies the old values into them
+  (`prepared_by` → `agent_id`, `item_details` → `details`,
+  `assigned_to` → `responsible_agent_id`, `pending` → `open`, …);
+- keeps the old columns and keeps them filled in on every new row;
+- replaces the old triggers and policies that relied on the "admin" role or on
+  columns that no longer exist;
+- keeps the old lifecycle functions by name, but they only explain what
+  replaced them and the app cannot call them.
+
+Nothing is dropped, renamed or emptied. `docs/database-audit.md` explains every
+change and why.
+
+## Objects
 
 | Object | Purpose |
 | --- | --- |
-| `enquiries.created_by_*`, `received_by_*` | Who logged the enquiry and who took it, with a name snapshot that survives renames. |
-| `enquiry_quotations`, `enquiry_quotation_costs` | Quotes linked to the interaction they were given in; costs in a separate table only cost-permitted agents can read. |
-| `enquiry_pnrs` | Any number of PNRs per quote, each with who quoted it. |
+| `enquiries` | One row per enquiry. Created By / Received By with name snapshots; booking, completion, closing and archiving recorded by `set_enquiry_stage`. |
+| `enquiry_interactions` | Permanent interaction history. |
+| `enquiry_quotations` | Quotes, numbered per enquiry, linked to the interaction they were given in. |
+| `enquiry_quotation_costs` | Internal costs, readable only by cost-authorised agents. |
+| `enquiry_pnrs` | Any number of PNRs per quote, each with who quoted it. Always the same enquiry as its quote. |
 | `enquiry_follow_ups` | Follow-ups with a responsible agent; completing, rescheduling, handing over or cancelling keeps the history. |
-| `record_enquiry_interaction(...)` | Saves an interaction with its optional quote, PNRs and next follow-up in one step, as the signed-in agent. |
-| `set_enquiry_stage(...)` | Confirm booking, undo booking, complete, close, reopen, archive and restore (reasons required where it matters). |
-| `enquiry_overview` | The list view: progress and next action are worked out from the activity, not set by hand. |
+| `enquiry_issues` | Issues on an enquiry. An unresolved issue blocks archiving. |
+| `enquiry_audit` | Who did what and when. Append-only. |
+| `enquiry_overview` | The list view; progress and next action are worked out from the activity. |
+| `record_enquiry_interaction(...)` | Saves an interaction with its optional quote, PNRs, cost and next follow-up in one step, as the signed-in agent. |
+| `add_quotation_pnr`, `create_enquiry_follow_up`, `update_enquiry_follow_up` | The other write actions. |
+| `set_enquiry_stage(...)` | Book, undo booking, complete, close, reopen, archive, restore. |
+| `submit_website_enquiry(payload)` | The only function the website can call. |
 
-Interactions, quotes, PNRs and history entries cannot be edited or deleted.
-Assignment and the manual status are no longer used; the old columns stay for
-compatibility.
-
-## What it adds
-
-| Object | Purpose |
-| --- | --- |
-| `public.enquiries` | One row per customer enquiry, with its travel requirements, status, assigned agent and follow-up date. |
-| `public.enquiry_interactions` | The permanent interaction history (each conversation, quotation and outcome). |
-| `public.enquiry_audit` | Who created, edited, reassigned, re-statused or added an interaction, and when. |
-| `public.enquiry_whatsapp_messages` | Reserved for inbound WhatsApp messages once the WhatsApp Business webhook is configured. Nothing writes to it today. |
-| `public.submit_website_enquiry(payload)` | The only anonymous database function: records a website enquiry and returns its reference. |
-| `public.list_staff()` | Staff picker used by the assignment controls. |
-
-Money is stored as `numeric(12,2)`; dates as `date`; timestamps as `timestamptz`.
-
-## Staff
+## Staff and cost access
 
 Everyone signed in to the admin area is an agent and sees every enquiry. The
-old `role` column is kept only so older data keeps working; the app never shows
-or uses it.
+old `role` column is kept only for earlier data; nothing uses it.
 
-Internal costs and profit are visible to accounts with
-`admin_users.can_view_costs = true` (everyone, by default). To hide them from
-someone, change it in the SQL Editor — agents cannot change it themselves:
+Internal costs are visible only to accounts with
+`admin_users.can_view_costs = true`. New agents start without it. Grant or
+remove it in the SQL Editor — agents cannot change it themselves:
 
 ```sql
-update public.admin_users set can_view_costs = false where user_id = '<uuid>';
+update public.admin_users set can_view_costs = true  where email = 'name@example.com';
+update public.admin_users set can_view_costs = false where email = 'name@example.com';
 ```
+
+On the live database, accounts with the old "admin" role could already see
+costs, so the migration sets their flag once to keep that unchanged.
 
 ## What the database enforces (not just the interface)
 
-- **Row Level Security** on every new table. An anonymous visitor cannot read
-  any enquiry; the website function can only insert one enquiry and returns just
-  its reference.
-- **Creator identity** is taken from the signed-in session on insert, so it
-  cannot be spoofed from the browser.
-- **Automatic assignment**: a manual enquiry created by an agent is assigned to
-  that agent by a trigger, even if the request asks for someone else. Only an
-  administrator can create an enquiry assigned to another agent or left
-  unassigned.
-- **Audit actors** are always the authenticated account that performed the
-  action, never a user ID sent by the browser. An administrator who records an
-  interaction on behalf of a colleague is the recorded actor; the colleague is
-  named in the entry's details.
-- **Follow-ups** are completed by clearing the date, which records the
-  signed-in agent as the one who completed it (`follow_up_completed`).
-- **Interaction authorship**: agents always record themselves; only an
-  administrator may record an interaction on behalf of another staff member.
-- **Interactions are append-only**: once saved, a trigger rejects any change to
-  the timestamp, author, number or content, and Row Level Security refuses to
-  delete one on its own. A correction is a new interaction. An interaction is
-  only removed when an administrator deletes the whole enquiry.
-- **Reassignment** is rejected for anyone who is not an administrator.
-- **Audit rows** are written by triggers, not by the browser.
-- **Enquiry references** (`ST-2026-00001`) come from a database sequence.
+- **Row Level Security** on every enquiry table, one policy per action. The
+  website (anon role) has no direct table access at all.
+- **Authorship** (creator, agent, recorder, actor) always comes from the
+  signed-in session, never from the browser.
+- **Permanent records**: interactions, quotations, costs, PNRs and audit rows
+  cannot be edited or deleted from the app. A correction is a new record.
+- **Follow-ups** change only through the follow-up actions, and every change
+  is audited.
+- **No deletion**: enquiries cannot be deleted from the app.
+- **Numbering**: interaction and quotation numbers are allocated while the
+  enquiry is locked, so simultaneous saves never clash.
+- **Archiving is manual**: only after 90 days without activity
+  (`retention_settings.archive_after_inactive_days`, never below 90), with no
+  unresolved issue and no open follow-up. Archived enquiries are read-only
+  until restored. Both are audited.
 
 ## Website enquiries
 
@@ -156,13 +147,14 @@ not state.
 ## Useful checks
 
 ```sql
--- enquiry counts by status
-select status, count(*) from public.enquiries group by status order by 1;
+-- enquiries by progress
+select progress, count(*) from public.enquiry_overview group by progress order by 1;
+
+-- who can see internal costs
+select full_name, email, can_view_costs from public.admin_users order by full_name;
 
 -- who did what
 select created_at, actor_name, action, details
 from public.enquiry_audit order by created_at desc limit 20;
 
--- confirm interactions cannot be changed (this should fail)
-update public.enquiry_interactions set notes = 'test' where id = '<uuid>';
 ```
