@@ -13,8 +13,9 @@
 --   * Old enquiry tables are dropped when they are empty. If any of them hold
 --     rows they are kept, renamed to legacy_<name>, so nothing is lost.
 --   * The old enquiry functions, views and nightly archive job are removed.
---   * admin_users, umrah_packages, storage buckets and their access rules are
---     left as they are.
+--   * The old "only an administrator" guard on admin_users is removed.
+--   * admin_users rows, umrah_packages, storage buckets and their access
+--     rules are left as they are.
 -- ============================================================================
 
 do $$
@@ -105,6 +106,21 @@ begin
     raise notice 'Old enquiry tables held data and were renamed to legacy_*.';
   else
     raise notice 'Old (empty) enquiry tables removed.';
+  end if;
+end
+$$;
+
+-- The old script also put an "only an administrator" guard on admin_users.
+-- There are no administrators (everyone is an agent), and that guard blocks
+-- the SQL Editor itself, so remove it along with its admin-only rule. The
+-- enquiry refinement migration adds the current guard, which still stops
+-- agents changing permissions from the app but lets the dashboard do it.
+drop trigger if exists st_admin_users_guard on public.admin_users;
+drop function if exists public.st_admin_users_guard();
+do $$
+begin
+  if to_regclass('public.admin_users') is not null then
+    drop policy if exists st_admin_users_admin_all on public.admin_users;
   end if;
 end
 $$;
